@@ -1,0 +1,439 @@
+/****************************************************************************
+**
+** Copyright (c) 2023 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+
+%define {
+    /**
+     * Object containing information about the Syslog Plugin
+     *
+     * @version V1.0
+     */
+    %persistent object Syslog {
+
+        /**
+         * Bool to enable/disable the Syslog Service
+         *
+         * @version V1.0
+         */
+        %persistent bool Enable {
+            default true;
+        }
+
+        /**
+         * Status of the syslog services,
+         * Enabled: Enable = true and service is running fine.
+         * Disabled: Enable = false;
+         * Error(_Misconfigured): Enable = true and an error is encountered, no syslog available.
+         *
+         * @version V1.0
+         */
+        string Status;
+
+        /**
+         * Object containing information about the filters:
+         * TODO:
+         * * Is there a need to have a Enable parameter per Filter?
+         *
+         * @version V1.0
+         */
+        %persistent object Filter[20] {
+            counted with FilterNumberOfEntries;
+
+            /**
+             * the ID/Name of the filter,
+             * To be more inline with TR181, suggest to use Alias here.
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * the pattern of the filter
+             * ex: "program("sysbus");"
+             * TODO: The format of the filter needs to be described better.
+             *
+             * @version V1.0
+             */
+            %persistent string Pattern;
+        }
+
+        /**
+         * Object containing information about the templates
+         * TODO: Better describe what a template is
+         *
+         * @version V1.0
+         */
+        %persistent object Template[10] {
+             counted with TemplateNumberOfEntries;
+
+            /**
+             * the ID/Name of the template
+             * TODO: to be more inline with Tr181, use Alias as unique identifier.
+             * TODO: Is there a need for an Enable/Status parameter per Instance?
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * the pattern of the template
+             * ex: "[UPTIME ${UPTIME}] [${S_DATE}] ${MSGHDR}${MSG}\n"
+             *
+             * @version V1.0
+             */
+            %persistent string Pattern;
+        }
+
+        /**
+         * Object containing information about local source or destinations
+         *
+         * @version V1.0
+         */
+        %persistent object Local[10] {
+            counted with LocalNumberOfEntries;
+
+            /*
+             * Identifier of the Local Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * Destination file path of were to create and keep the logfiles
+             *
+             * @version V1.0
+             */
+            %persistent string FilePath;
+
+            /*
+             * Max size (KB) before a file is rotated
+             * 0 means : rotation deactivated
+             *
+             * @version V1.0
+             */
+            %persistent uint32 MaxFileSize {
+                default 100;
+                on action validate call check_maximum 500;
+            }
+
+            /*
+             * Number of rotated logs to keep
+             * 0 means : purge old logs
+             *
+             * @version V1.0
+             */
+            %persistent uint32 NumberOfFiles {
+                default 3;
+                on action validate call check_maximum 99;
+            }
+        }
+
+        /**
+         * Object containing information about all the remote or source destinations
+         *
+         * @version V1.0
+         */
+        %persistent object Remote[10] {
+            counted with RemoteNumberOfEntries;
+
+            /*
+             * Identifier of the Remote Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * IP address or FQDN of the Remote server, only used for Destinations
+             * TODO: Hostname of FQDN?
+             * @version V1.0
+             */
+            %persistent string HostName;
+
+            /*
+             * Port of the Remote destination server or Listening on
+             * @version V1.0
+             */
+            %persistent uint32 Port {
+                default 514;
+            }
+
+            /*
+             * Transport Protocol used
+             * @version V1.0
+             */
+            %persistent string Protocol {
+                default "udp";
+                on action validate call check_enum ["udp", "tcp", "tls"];
+            }
+
+            /*
+             * ca-dir, only used when using TLS as a destination
+             * TODO: re-allign the parameter naming with other services.
+             * @version V1.0
+             */
+            %persistent %protected string caDir;
+
+            /*
+             * key file, only used when using TLS as a source
+             *
+             * @version V1.0
+             */
+            %persistent %protected string KeyFile;
+
+            /*
+             * cert file, only used when using TLS as a source
+             *
+             * @version V1.0
+             */
+            %persistent %protected string CertFile;
+
+            /*
+             * Verify peers, only used when using TLS as a source
+             * TODO: default false?
+             * @version V1.0
+             */
+             %persistent bool PeerVerify;
+        }
+
+        /**
+         * Object containing information about all the logging to a remote MQTT server
+         *
+         * TODO:
+         *   - need to verify if our plugin support setting it up for multiple MQTT server?
+         *   - Do we consider this a generic feature or rather a custom extension to the data. (I prefer a custom extension!)
+         *
+         * @version V1.0
+         */
+        %persistent object MQTT[10] {
+            counted with MQTTNumberOfEntries;
+
+            /*
+             * Identifier of the MQTT Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * Whether to publish the logfile on start/restart/reload
+             * @version V1.0
+             */
+            %persistent bool PublishFileOnStart = false;
+
+            /**
+             * Whether to publish the logfile when given Server comes online.
+             * @version V1.0
+            */
+            %persistent bool PublishFileOnServerOnline = true;
+
+            /**
+             * The MQTT Client instance path to publish the logs to.
+             * @version V1.0
+            */
+            %persistent string MQTTClient = "";
+
+            /**
+             * The topic used to publish messages with.
+             * @version V1.0
+            */
+            %persistent string Topic = "";
+
+            /**
+             * The MQTT QOS used to publish messages with.
+             * @version V1.0
+            */
+            %persistent uint8 QOS {
+                default 0;
+                on action validate call check_range [0, 2];
+            }
+        }
+
+        /**
+         * Object containing information about all Logging sources
+         *
+         * @version V1.0
+         */
+        %persistent object Source[10] {
+            counted with SourceNumberOfEntries;
+
+            /*
+             * Identifier of the source
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * Type of source
+             *
+             * @version V1.0
+             */
+            %persistent string Type {
+                default "system";
+                on action validate call check_enum ["system", "remote", "local"];
+            }
+
+            /*
+             * Identifier of the source type
+             *
+             * @version V1.0
+             */
+            %persistent string TypeID;
+        }
+
+        /**
+         * Object containing information about all Logging destinations
+         *
+         * @version V1.0
+         */
+        %persistent object Destination[10] {
+            counted with DestinationNumberOfEntries;
+            /*
+             * Identifier of the destination
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * Type of destination
+             *
+             * @version V1.0
+             */
+            %persistent string Type {
+                default "local";
+                on action validate call check_enum ["local", "remote", "mqtt"];
+            }
+
+            /*
+             * Identifier of the destination type
+             * TODO: to be more in line with BBF: a full path needs to be provisioned rather than an ID/Alias
+             *
+             * @version V1.0
+             */
+            %persistent string TypeID;
+
+            /*
+             * ID of the template to apply to the destination
+             * TODO: to be more in line with BBF: a full path needs to be provisioned rather than an ID/Alias
+             *
+             * @version V1.0
+             */
+            %persistent string Template;
+
+            /*
+             * Time in seconds in which where duplicate
+             * log messages are suppressed
+             * 0 means no suppression
+             * @version V1.0
+             */
+            %persistent uint32 SuppressTime = 0;
+        }
+
+        /**
+         * Object containing information about all Logging
+         * Connecting sources with destinations and adding in filters and a template
+         *
+         * @version V1.0
+         */
+        %persistent object Logger[10] {
+
+            /*
+             * Identifier of the Logger
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * Bool to enable/disable a logger
+             *
+             * @version V1.0
+             */
+            %persistent bool Enable;
+
+            /*
+             * comma-separated list of source-ID's
+             * TODO: use instead full data model paths to be in sync with BBF TR181.
+             *
+             * @version V1.0
+             */
+            %persistent string Sources;
+
+            /*
+             * comma-separated list of destination ID's
+             * TODO: use instead full data model paths to be in sync with BBF TR181.
+             * @version V1.0
+             */
+            %persistent string Destinations;
+
+            /*
+             * comma-separated list of filter-ID's to apply to the logging
+             * TODO: use instead full data model paths to be in sync with BBF TR181.
+             *
+             * @version V1.0
+             */
+            %persistent string Filters;
+        }
+    }
+}
+

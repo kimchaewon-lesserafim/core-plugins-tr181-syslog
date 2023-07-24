@@ -1,2 +1,3 @@
-output/*
+**/output/*
+**/openwrt/*
 **/run_test

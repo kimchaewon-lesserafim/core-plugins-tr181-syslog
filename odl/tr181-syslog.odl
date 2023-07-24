@@ -1,0 +1,5 @@
+%config {
+    name = "tr181-syslog";
+}
+
+include "${name}_definition.odl";
