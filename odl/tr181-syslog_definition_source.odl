@@ -1,0 +1,42 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about all Logging sources
+         *
+         * @version V1
+         */
+        %persistent object Source[10] {
+            counted with SourceNumberOfEntries;
+
+            /*
+             * Identifier of the source
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * Type of source
+             *
+             * @version V1.0
+             */
+            %persistent string Type {
+                default "system";
+                on action validate call check_enum ["system", "remote", "local"];
+            }
+
+            /*
+             * Identifier of the source type
+             *
+             * @version V1.0
+             */
+            %persistent string TypeID;
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call syslog_update_config
+        filter 'object == "Syslog.Source."';
+}

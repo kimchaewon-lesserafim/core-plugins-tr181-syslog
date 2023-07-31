@@ -1,0 +1,58 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about all the logging to a remote MQTT server
+         *
+         * TODO:
+         *   - need to verify if our plugin support setting it up for multiple MQTT server?
+         *   - Do we consider this a generic feature or rather a custom extension to the data. (I prefer a custom extension!)
+         *
+         * @version V1.0
+         */
+        %persistent object MQTT[10] {
+            counted with MQTTNumberOfEntries;
+
+            /*
+             * Identifier of the MQTT Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * Whether to publish the logfile on start/restart/reload
+             * @version V1.0
+             */
+            %persistent bool PublishFileOnStart = false;
+
+            /**
+             * Whether to publish the logfile when given Server comes online.
+             * @version V1.0
+            */
+            %persistent bool PublishFileOnServerOnline = true;
+
+            /**
+             * The MQTT Client instance path to publish the logs to.
+             * @version V1.0
+            */
+            %persistent string MQTTClient = "";
+
+            /**
+             * The topic used to publish messages with.
+             * @version V1.0
+            */
+            %persistent string Topic = "";
+
+            /**
+             * The MQTT QOS used to publish messages with.
+             * @version V1.0
+            */
+            %persistent uint8 QOS {
+                default 0;
+                on action validate call check_range [0, 2];
+            }
+        }
+    }
+}
+

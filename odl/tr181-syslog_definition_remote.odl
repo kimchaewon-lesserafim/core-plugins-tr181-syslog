@@ -1,0 +1,77 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about all the remote or source destinations
+         *
+         * @version V1.0
+         */
+        %persistent object Remote[10] {
+            counted with RemoteNumberOfEntries;
+
+            /*
+             * Identifier of the Remote Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * IP address or FQDN of the Remote server, only used for Destinations
+             * TODO: Hostname of FQDN?
+             * @version V1.0
+             */
+            %persistent string HostName;
+
+            /*
+             * Port of the Remote destination server or Listening on
+             * @version V1.0
+             */
+            %persistent uint32 Port {
+                default 514;
+            }
+
+            /*
+             * Transport Protocol used
+             * @version V1.0
+             */
+            %persistent string Protocol {
+                default "udp";
+                on action validate call check_enum ["udp", "tcp", "tls"];
+            }
+
+            /*
+             * ca-dir, only used when using TLS as a destination
+             * TODO: re-allign the parameter naming with other services.
+             * @version V1.0
+             */
+            %persistent %protected string caDir;
+
+            /*
+             * key file, only used when using TLS as a source
+             *
+             * @version V1.0
+             */
+            %persistent %protected string KeyFile;
+
+            /*
+             * cert file, only used when using TLS as a source
+             *
+             * @version V1.0
+             */
+            %persistent %protected string CertFile;
+
+            /*
+             * Verify peers, only used when using TLS as a source
+             * TODO: default false?
+             * @version V1.0
+             */
+             %persistent bool PeerVerify;
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call syslog_update_config
+        filter 'object == "Syslog.Remote."';
+}

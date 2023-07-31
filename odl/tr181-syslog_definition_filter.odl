@@ -1,0 +1,37 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about the filters:
+         * TODO:
+         * * Is there a need to have a Enable parameter per Filter?
+         *
+         * @version V1.0
+         */
+        %persistent object Filter[20] {
+            counted with FilterNumberOfEntries;
+
+            /**
+             * the ID/Name of the filter,
+             * To be more inline with TR181, suggest to use Alias here.
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * the pattern of the filter
+             * ex: "program("sysbus");"
+             * TODO: The format of the filter needs to be described better.
+             *
+             * @version V1.0
+             */
+            %persistent string Pattern;
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call syslog_update_config
+        filter 'object == "Syslog.Filter."';
+}

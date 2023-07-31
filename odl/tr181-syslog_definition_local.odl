@@ -1,0 +1,55 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about local source or destinations
+         *
+         * @version V1.0
+         */
+        %persistent object Local[10] {
+            counted with LocalNumberOfEntries;
+
+            /*
+             * Identifier of the Local Logging
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /*
+             * Destination file path of were to create and keep the logfiles
+             *
+             * @version V1.0
+             */
+            %persistent string FilePath;
+
+            /*
+             * Max size (KB) before a file is rotated
+             * 0 means : rotation deactivated
+             * TODO: Not supported without custom patch
+             *
+             * @version V1.0
+             */
+            %persistent uint32 MaxFileSize {
+                default 100;
+                on action validate call check_maximum 500;
+            }
+
+            /*
+             * Number of rotated logs to keep
+             * 0 means : purge old logs
+             *
+             * @version V1.0
+             */
+            %persistent uint32 NumberOfFiles {
+                default 3;
+                on action validate call check_maximum 99;
+            }
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call syslog_update_config
+        filter 'object == "Syslog.Local."';
+}

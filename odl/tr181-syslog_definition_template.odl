@@ -1,0 +1,36 @@
+%define {
+    select Syslog {
+
+        /**
+         * Object containing information about the templates
+         * TODO: Better describe what a template is
+         *
+         * @version V1.0
+         */
+        %persistent object Template[10] {
+             counted with TemplateNumberOfEntries;
+
+            /**
+             * the ID/Name of the template
+             * TODO: to be more inline with Tr181, use Alias as unique identifier.
+             * TODO: Is there a need for an Enable/Status parameter per Instance?
+             *
+             * @version V1.0
+             */
+            %persistent string Alias;
+
+            /**
+             * the pattern of the template
+             * ex: "[UPTIME ${UPTIME}] [${S_DATE}] ${MSGHDR}${MSG}\n"
+             *
+             * @version V1.0
+             */
+            %persistent string Pattern;
+        }
+    }
+}
+
+%populate {
+    on event "dm:instance-added" call syslog_update_config
+        filter 'object == "Syslog.Template."';
+}
