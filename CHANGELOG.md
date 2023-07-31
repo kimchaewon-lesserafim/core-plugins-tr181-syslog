@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2023-07-31(14:02:18 +0000)
+
+### Other
+
+- - [tr181-syslog][prpl] Implementation of syslog plugin backend
+
 ## Release v0.1.0 - 2023-07-24(08:27:05 +0000)
 
 ### New
