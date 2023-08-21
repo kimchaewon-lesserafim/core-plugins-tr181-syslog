@@ -25,7 +25,7 @@
 import "mod-dmext.so";
 import "${name}.so" as "${name}";
 
-include "../../odl/${name}_definition.odl";
+include "${name}_definition.odl";
 
 %define {
     entry-point tr181-syslog.syslog_main;
