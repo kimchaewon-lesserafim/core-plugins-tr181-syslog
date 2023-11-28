@@ -1,6 +1,6 @@
 tr181-syslog (0.1.4) unstable; urgency=medium
 
-  *  All applications using sahtrace logs should use default log levels
+  * Issue: HOP-4560  All applications using sahtrace logs should use default log levels
 
  -- SAH bot <sahbot@softathome.com>  Fri, 13 Oct 2023 13:46:23 +0000
 
@@ -12,19 +12,19 @@ tr181-syslog (0.1.3) unstable; urgency=medium
 
 tr181-syslog (0.1.2) unstable; urgency=medium
 
-  * [tr181-syslog]Erros during start of syslog process
+  * Issue: HOP-4153 [tr181-syslog]Erros during start of syslog process
 
  -- SAH bot <sahbot@softathome.com>  Mon, 21 Aug 2023 07:09:20 +0000
 
 tr181-syslog (0.1.1) unstable; urgency=medium
 
-  * - [tr181-syslog][prpl] Implementation of syslog plugin backend
+  * Issue: HOP-3843 - [tr181-syslog][prpl] Implementation of syslog plugin backend
 
  -- SAH bot <sahbot@softathome.com>  Mon, 31 Jul 2023 14:02:18 +0000
 
 tr181-syslog (0.1.0) unstable; urgency=medium
 
-  * - [tr181-syslog][prpl] Implementation of a syslog plugin exposing a TR181 DM
+  * Issue: HOP-3409 - [tr181-syslog][prpl] Implementation of a syslog plugin exposing a TR181 DM
 
  -- SAH bot <sahbot@softathome.com>  Mon, 24 Jul 2023 08:27:06 +0000
 
