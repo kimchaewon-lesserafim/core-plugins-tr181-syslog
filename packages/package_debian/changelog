@@ -1,3 +1,9 @@
+tr181-syslog (0.1.6) unstable; urgency=medium
+
+  * [tr181-syslog] Syslog plugin is not working
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 12 Dec 2023 11:52:33 +0000
+
 tr181-syslog (0.1.5) unstable; urgency=medium
 
   * Opensource component to prpl-foundation

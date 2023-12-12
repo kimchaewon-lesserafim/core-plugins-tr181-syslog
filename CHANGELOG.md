@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.6 - 2023-12-12(11:52:33 +0000)
+
+### Fixes
+
+- [tr181-syslog] Syslog plugin is not working
+
 ## Release v0.1.5 - 2023-11-28(10:55:36 +0000)
 
 ### Other
