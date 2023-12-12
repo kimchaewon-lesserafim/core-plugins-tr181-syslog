@@ -183,7 +183,7 @@ static void syslog_config_write_source_local(amxd_object_t* instance, const char
     char* filepath = amxd_object_get_cstring_t(instance, "FilePath", NULL);
 
     if((filepath != NULL) && (*filepath != '\0')) {
-        fprintf(file, "\nsource s_%s { \n file(%s);\n};\n", id, filepath);
+        fprintf(file, "\nsource s_%s { \n file(\"%s\");\n};\n", id, filepath);
     }
     free(filepath);
 }
