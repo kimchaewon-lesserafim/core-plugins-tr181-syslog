@@ -116,14 +116,17 @@ static int syslog_config_populate_header(FILE* fp) {
                    "@include \"scl.conf\"\n"  // SCL: syslog configuration library (include extra functionality)
                    "\n"
                    "options {\n"
-                   "\tchain_hostnames(no);\n" // Enable or disable the chained hostname format.
+                   "\tchain_hostnames(no);\n"   // Enable or disable the chained hostname format.
                    "\tcreate_dirs(yes);\n"
-                   "\tkeep_hostname(yes);\n"  // Enable or disable hostname rewriting."
-                   "\tlog_fifo_size(256);\n"  // The number of messages that the output queue can store."
-                   "\tlog_msg_size(1024);\n"  // Maximum length of a message in bytes."
-                   "\tflush_lines(0);\n"      // How many lines are flushed to a destination at a time."
-                   "\tuse_fqdn(no);\n"        // Add Fully Qualified Domain Name instead of short hostname."
-                   "\t%s;\n"                  // The period between two STATS messages (sent by syslog-ng, containing statistics about dropped logs) in seconds."
+                   "\tkeep_hostname(yes);\n"    // Enable or disable hostname rewriting."
+                   "\tlog_fifo_size(256);\n"    // The number of messages that the output queue can store."
+                   "\tlog_msg_size(1024);\n"    // Maximum length of a message in bytes."
+                   "\tflush_lines(0);\n"        // How many lines are flushed to a destination at a time."
+                   "\tuse_fqdn(no);\n"          // Add Fully Qualified Domain Name instead of short hostname."
+                   "\t%s;\n"                    // The period between two STATS messages (sent by syslog-ng, containing statistics about dropped logs) in seconds."
+                   "\ttime-zone(\"+00:00\");\n" // By default log everything in UTC (instead of local timezone)
+                   "\tsend-time-zone(\"+00:00\");\n"
+                   "\trecv-time-zone(\"+00:00\");\n"
                    "};\n"
                    "\n",
                    syslog_config.version.major,
