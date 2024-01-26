@@ -1,0 +1,81 @@
+%populate {
+	object 'Syslog' {
+		parameter 'Enable' = true;
+		object 'Destination' {
+			instance add(1, 'destinationremote', 'Alias' = "destinationremote") {
+				parameter 'SuppressTime' = 0;
+				parameter 'TypeID' = "remotetcp";
+				parameter 'Type' = "remote";
+				parameter 'Template' = "template0";
+			}
+			instance add(2, 'destinationlocal', 'Alias' = "destinationlocal") {
+				parameter 'SuppressTime' = 0;
+				parameter 'TypeID' = "localdst";
+				parameter 'Type' = "local";
+				parameter 'Template' = "template0";
+			}
+		}
+		object 'Filter' {
+		}
+		object 'Local' {
+			instance add(1, 'localsrc', 'Alias' = "localsrc") {
+				parameter 'FilePath' = "/tmp/sysloginput";
+				parameter 'MaxFileSize' = 100;
+				parameter 'NumberOfFiles' = 3;
+			}
+			instance add(2, 'localdst', 'Alias' = "localdst") {
+				parameter 'FilePath' = "/tmp/syslogoutput";
+				parameter 'MaxFileSize' = 100;
+				parameter 'NumberOfFiles' = 3;
+			}
+		}
+		object 'Logger' {
+			instance add(1, 'logger0', 'Alias' = "logger0") {
+				parameter 'Enable' = true;
+				parameter 'Destinations' = "destinationremote";
+				parameter 'Sources' = "sourcelocal";
+				parameter 'Filters' = "";
+			}
+			instance add(2, 'logger1', 'Alias' = "logger1") {
+				parameter 'Enable' = true;
+				parameter 'Destinations' = "destinationlocal";
+				parameter 'Sources' = "sourceremote";
+				parameter 'Filters' = "";
+			}
+			instance add(3, 'logger2', 'Alias' = "logger2") {
+				parameter 'Enable' = false;
+				parameter 'Destinations' = "destinationlocal";
+				parameter 'Sources' = "sourcelocal";
+				parameter 'Filters' = "";
+			}
+		}
+		object 'MQTT' {
+		}
+		object 'Remote' {
+			instance add(1, 'remotetcp', 'Alias' = "remotetcp") {
+				parameter 'Port' = 8888;
+				parameter 'KeyFile' = "";
+				parameter 'Protocol' = "tcp";
+				parameter 'caDir' = "";
+				parameter 'PeerVerify' = false;
+				parameter 'HostName' = "127.0.0.1";
+				parameter 'CertFile' = "";
+			}
+		}
+		object 'Source' {
+			instance add(1, 'sourcelocal', 'Alias' = "sourcelocal") {
+				parameter 'TypeID' = "localsrc";
+				parameter 'Type' = "local";
+			}
+			instance add(2, 'sourceremote', 'Alias' = "sourceremote") {
+				parameter 'TypeID' = "remotetcp";
+				parameter 'Type' = "remote";
+			}
+		}
+		object 'Template' {
+			instance add(1, 'template0', 'Alias' = "template0") {
+				parameter 'Pattern' = "\"\$\{MESSAGE\}\\n\"";
+			}
+		}
+	}
+}

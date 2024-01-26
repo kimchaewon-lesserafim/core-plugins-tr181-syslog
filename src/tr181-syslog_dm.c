@@ -61,37 +61,71 @@
 ****************************************************************************/
 
 #include <stdlib.h>
+#include <string.h>
+#include <errno.h>
+
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include "tr181-syslog.h"
+#include "tr181-syslog_main.h"
+#include "tr181-syslog_process.h"
 #include "tr181-syslog_dm.h"
-#include "tr181-syslog_common.h"
 
-void _syslog_toggle(const char* const event_name UNUSED,
-                    const amxc_var_t* const event_data UNUSED,
-                    void* const priv UNUSED) {
-    bool enabled = false;
-    syslog_status_t status = syslog_status_disabled;
-    int result = 0;
+static uint32_t changed_counter = 0;
 
-    enabled = syslog_get_enable();
-
-    if(enabled) {
-        result = system("/etc/init.d/syslog-ng start");
-        status = result ? syslog_status_error : syslog_status_enabled;
-    } else {
-        result = system("/etc/init.d/syslog-ng stop");
-        status = syslog_status_disabled;
-    }
-
-    if(result != 0) {
-        SAH_TRACEZ_ERROR(ME, "syslog-ng call failed with error code %d", result);
-    }
-
-    syslog_set_status(status);
+static bool syslog_dm_events_allowed(void) {
+    return syslog_get_dm() != NULL;
 }
 
-void _syslog_update_config(const char* const event_name UNUSED,
-                           const amxc_var_t* const event_data UNUSED,
-                           void* const priv UNUSED) {
-    if(syslog_config_populate()) {
-        syslog_config_commit();
-    }
+void syslog_dm_emit_changed(void) {
+    amxc_var_t var;
+    amxd_object_t* syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
+
+    amxc_var_init(&var);
+    amxc_var_set_type(&var, AMXC_VAR_ID_HTABLE);
+
+    when_false_trace(syslog_dm_events_allowed(), exit, INFO, "syslog not ready yet ignoring");
+    when_null_trace(syslog_object, exit, ERROR, "Could not get Syslog object");
+
+    amxc_var_add_new_key_uint32_t(&var, "counter", ++changed_counter);
+
+    amxd_object_emit_signal(syslog_object, "Changed", &var);
+exit:
+    amxc_var_clean(&var);
+    return;
+}
+
+void _print_event(UNUSED const char* const event_name,
+                  UNUSED const amxc_var_t* const event_data,
+                  UNUSED void* const priv) {
+    SAH_TRACEZ_INFO(ME, "Event: %s", event_name);
+    amxc_var_dump(event_data, STDERR_FILENO);
+}
+
+void _syslog_changed(UNUSED const char* const event_name,
+                     const amxc_var_t* const event_data,
+                     UNUSED void* const priv) {
+    uint32_t counter = GET_UINT32(event_data, "counter");
+    when_false(counter >= changed_counter || counter == 0, exit);
+    changed_counter = 0;
+
+    syslog_update();
+exit:
+    return;
+}
+
+static const char* str_null_as_empty(const char* str) {
+    return str ? str : "";
+}
+
+void _syslog_update_config(const char* const event_name,
+                           const amxc_var_t* const event_data,
+                           UNUSED void* const priv) {
+    SAH_TRACEZ_INFO(ME, "config updated by %s %s %s",
+                    event_name,
+                    GET_CHAR(event_data, "object"),
+                    str_null_as_empty(GET_CHAR(event_data, "name")));
+
+    syslog_dm_emit_changed();
 }

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,19 +72,23 @@ extern "C"
 * Include files
 **********************************************************/
 
+#include <string.h>
+
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+
 #include <amxp/amxp.h>
+#include <amxp/amxp_signal.h>
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
-#include <amxd/amxd_path.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
 
 #include <amxo/amxo.h>
-#include <amxo/amxo_save.h>
 
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
-#include <amxc/amxc_macros.h>
 
 /**********************************************************
 * Macro definitions
@@ -92,25 +96,29 @@ extern "C"
 
 #define ME "syslog"
 
+#define EMPTY_STRING(s) ((s == NULL) || (s[0] == '\0'))
+
 /**********************************************************
 * Type definitions
 **********************************************************/
 
-typedef struct _syslog_app {
-    amxd_dm_t* dm;
-    amxo_parser_t* parser;
-} syslog_app_t;
+typedef enum {
+    syslog_status_disabled,
+    syslog_status_enabled,
+    syslog_status_error,
+    syslog_status_error_misconfigured
+} syslog_status_t;
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
-int _syslog_main(int reason,
-                 amxd_dm_t* dm,
-                 amxo_parser_t* parser);
+int syslog_init(void);
+int syslog_teardown(void);
 
-amxd_dm_t* PRIVATE syslog_get_dm(void);
-amxo_parser_t* PRIVATE syslog_get_parser(void);
+void syslog_update(void);
+
+amxd_object_t* syslog_find_instance(const char* object_path, const char* id);
 
 #ifdef __cplusplus
 }

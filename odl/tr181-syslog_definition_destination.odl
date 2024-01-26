@@ -13,7 +13,7 @@
              *
              * @version V1.0
              */
-            %persistent string Alias;
+            %unique %key %persistent string Alias;
 
             /*
              * Type of destination
@@ -50,9 +50,4 @@
             %persistent uint32 SuppressTime = 0;
         }
     }
-}
-
-%populate {
-    on event "dm:instance-added" call syslog_update_config
-        filter 'object == "Syslog.Destination."';
 }

@@ -14,7 +14,7 @@
              *
              * @version V1.0
              */
-            %persistent string Alias;
+            %unique %key %persistent string Alias;
 
             /**
              * Bool to enable/disable a logger
@@ -47,11 +47,4 @@
             %persistent string Filters;
         }
     }
-}
-
-%populate {
-    on event "dm:instance-added" call syslog_update_config
-        filter 'object == "Syslog.Logger."';
-    on event "dm:object-changed" call syslog_update_config
-        filter 'path matches "Syslog\.Logger\.[0-9]+\." && contains("parameters.Enable")';
 }

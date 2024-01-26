@@ -1,0 +1,35 @@
+%config {
+    name = "tr181-syslog";
+    dm-eventing-enabled = true;
+
+    odl = {
+        dm-load = true,
+        load-dm-events = true,
+        dm-defaults = "defaults.d/"
+    };
+
+    sahtrace = {
+        type = "stderr",
+        level = 500
+    };
+
+    trace-zones = {
+        "syslog" = 500
+    };
+
+    include-dirs = [
+        ".",
+        "../../odl/"
+    ];
+
+    import-dirs = [
+         ".",
+         "/usr/lib/amx/modules"
+    ];
+}
+
+//#include "mod_sahtrace.odl";
+
+import "mod-dmext.so";
+
+include "${name}_definition.odl";

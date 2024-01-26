@@ -17,7 +17,7 @@
              *
              * @version V1.0
              */
-            %persistent string Alias;
+            %unique %key %persistent string Alias;
 
             /**
              * the pattern of the filter
@@ -29,9 +29,4 @@
             %persistent string Pattern;
         }
     }
-}
-
-%populate {
-    on event "dm:instance-added" call syslog_update_config
-        filter 'object == "Syslog.Filter."';
 }

@@ -18,7 +18,7 @@
              *
              * @version V1.0
              */
-            %persistent string Alias;
+            %unique %key %persistent string Alias;
 
             /**
              * Whether to publish the logfile on start/restart/reload

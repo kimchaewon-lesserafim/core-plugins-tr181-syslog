@@ -23,7 +23,9 @@
          *
          * @version V1.0
          */
-        string Status;
+        %read-only string Status;
+
+        event 'Changed';
     }
 }
 
@@ -37,6 +39,10 @@ include "tr181-syslog_definition_source.odl";
 include "tr181-syslog_definition_template.odl";
 
 %populate {
-    on event "dm:object-changed" call syslog_toggle
-        filter 'path == "Syslog." && contains("parameters.Enable")';
+    //on event "*" call print_event;
+    on event "dm:instance-added" call syslog_update_config;
+    on event "dm:instance-removed" call syslog_update_config;
+    on event "dm:object-changed" call syslog_update_config
+        filter 'object != "Syslog." || contains("parameters.Enable")';
+    on event "Changed" call syslog_changed;
 }

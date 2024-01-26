@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -69,14 +69,16 @@ extern "C"
 #endif
 
 #include <amxc/amxc.h>
-#include <amxp/amxp_signal.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include "tr181-syslog.h"
 
-void _syslog_toggle(const char* const event_name,
-                    const amxc_var_t* const event_data,
-                    void* const priv);
+void syslog_dm_emit_changed(void);
+
+void _print_event(const char* const event_name,
+                  const amxc_var_t* const event_data,
+                  void* const priv);
+
+void _syslog_changed(const char* const event_name,
+                     const amxc_var_t* const event_data,
+                     void* const priv);
 
 void _syslog_update_config(const char* const event_name,
                            const amxc_var_t* const event_data,

@@ -2,8 +2,9 @@
 
 %config {
     name = "tr181-syslog";
-    dm-eventing-enabled = true;
+    storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
+
 
     sahtrace = {
         type = "syslog",
@@ -12,18 +13,22 @@
 
     odl = {
         dm-load = true,
-        load-dm-events = true,
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
-        directory = "${storage-path}"
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
     };
 
-    trace-zones = { "syslog" = "${default_trace_zone_level}" };
+    trace-zones = {
+        "syslog" = "${default_log_level}",
+        "subproc" = "${default_log_level}"
+    };
 }
 
-
 import "mod-dmext.so";
+#include "mod_sahtrace.odl";
+
 import "${name}.so" as "${name}";
 
 include "${name}_definition.odl";

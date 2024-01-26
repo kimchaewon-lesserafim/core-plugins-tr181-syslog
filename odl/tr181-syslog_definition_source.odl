@@ -14,7 +14,7 @@
              *
              * @version V1.0
              */
-            %persistent string Alias;
+            %unique %key %persistent string Alias;
 
             /*
              * Type of source
@@ -23,7 +23,7 @@
              */
             %persistent string Type {
                 default "system";
-                on action validate call check_enum ["system", "remote", "local"];
+                on action validate call check_enum ["system", "kernel", "remote", "local"];
             }
 
             /*
@@ -34,9 +34,4 @@
             %persistent string TypeID;
         }
     }
-}
-
-%populate {
-    on event "dm:instance-added" call syslog_update_config
-        filter 'object == "Syslog.Source."';
 }

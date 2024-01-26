@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -66,9 +66,11 @@
 
 #include <stdio.h>
 
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
 #include "tr181-syslog.h"
-#include "tr181-syslog_common.h"
-#include "tr181-syslog_dm.h"
+#include "tr181-syslog_main.h"
 
 /**********************************************************
 * Macro definitions
@@ -77,6 +79,10 @@
 /**********************************************************
 * Type definitions
 **********************************************************/
+typedef struct _syslog_app {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+} syslog_app_t;
 
 /**********************************************************
 * Variable declarations
@@ -100,26 +106,20 @@ amxo_parser_t* syslog_get_parser(void) {
     return app.parser;
 }
 
-static int syslog_init(amxd_dm_t* dm, amxo_parser_t* parser) {
-    app.dm = dm;
-    app.parser = parser;
-
-    _syslog_update_config(NULL, NULL, NULL);
-    _syslog_toggle(NULL, NULL, NULL);
-
-    return 0;
-}
-
 int _syslog_main(int reason,
                  amxd_dm_t* dm,
                  amxo_parser_t* parser) {
     int retval = 1;
     switch(reason) {
     case 0:     // START
-        retval = syslog_init(dm, parser);
-        when_false_trace(!retval, exit, ERROR, "Failed to init syslog_init");
+        app.dm = dm;
+        app.parser = parser;
+        retval = syslog_init();
+        when_failed_trace(retval, exit, ERROR, "Failed to init syslog: %d", retval);
         break;
     case 1:     // STOP
+        retval = syslog_teardown();
+        when_failed_trace(retval, exit, ERROR, "Failed to teardown syslog: %d", retval);
         app.dm = NULL;
         app.parser = NULL;
         break;
@@ -128,4 +128,3 @@ int _syslog_main(int reason,
 exit:
     return retval;
 }
-

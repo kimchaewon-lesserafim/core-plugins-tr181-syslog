@@ -1,14 +1,15 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard tr181-syslog_*)
+SUBDIRS := $(dir $(wildcard test_*/))
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
+TEST_ROOTFS_DIR = /tmp/test_tr181-syslog
 
-run: $(OBJDIR)/
+run: $(TEST_ROOTFS_DIR)/ | $(OBJDIR)/
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(OBJDIR)/test_* $(OBJDIR)/common_functions*
-	
-clean: 
+
+clean:
 	rm -rf $(OBJDIR)
 	rm -rf $(OBJDIR)/$(COVERREPORT)
 	find .. -name "run_test" -delete
@@ -22,10 +23,18 @@ coverage: $(OBJDIR)/$(COVERREPORT)/
 	cd $(OBJDIR) && gcovr -k -p -r ../../.. -s -g --html --html-details -o ./$(COVERREPORT)/index.html
 	cd $(OBJDIR) && gcovr -k -p -r ../../.. -s -g | tee ./$(COVERREPORT)/gcovr_summary.txt
 
-$(OBJDIR)/:
-	mkdir -p $@
-
-$(OBJDIR)/$(COVERREPORT)/:
-	mkdir -p $@
-
 .PHONY: run clean coverage
+
+
+$(OBJDIR)/ $(OBJDIR)/$(COVERREPORT)/:
+	mkdir -p $@
+
+
+$(TEST_ROOTFS_DIR)/:
+	rm -rf $@
+	mkdir -p $(TEST_ROOTFS_DIR)/etc/syslog-ng.d/
+	cp -r common/etc $(TEST_ROOTFS_DIR)/
+
+# TEST_ROOTFS_DIR is set as PHONY so that it is forcably rebuild every test run
+.PHONY: $(TEST_ROOTFS_DIR)/
+
