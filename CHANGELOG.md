@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.8 - 2024-01-26(14:05:59 +0000)
+
+### Fixes
+
+- [Syslog] Prpl logs should have UTC time format instead of local timezone format
+
 ## Release v0.1.7 - 2024-01-26(09:08:40 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+tr181-syslog (0.1.8) unstable; urgency=medium
+
+  * [Syslog] Prpl logs should have UTC time format instead of local timezone format
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 26 Jan 2024 14:06:00 +0000
+
 tr181-syslog (0.1.7) unstable; urgency=medium
 
   * [TR181-Syslog] Rework plugin
