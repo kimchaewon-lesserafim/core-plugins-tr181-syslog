@@ -69,7 +69,6 @@
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
-#include "tr181-syslog_process.h"
 #include "tr181-syslog_dm.h"
 
 static uint32_t changed_counter = 0;
@@ -96,11 +95,37 @@ exit:
     return;
 }
 
-void _print_event(UNUSED const char* const event_name,
-                  UNUSED const amxc_var_t* const event_data,
-                  UNUSED void* const priv) {
-    SAH_TRACEZ_INFO(ME, "Event: %s", event_name);
-    amxc_var_dump(event_data, STDERR_FILENO);
+amxd_status_t syslog_dm_set_status(const char* status) {
+    amxd_trans_t trans;
+    amxd_status_t res = amxd_status_unknown_error;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+
+    res = amxd_trans_select_pathf(&trans, "Syslog.");
+    when_failed_trace(res, exit, ERROR, "failed(%d) to select Syslog.", res);
+
+    res = amxd_trans_set_value(cstring_t, &trans, "Status", status);
+    when_failed_trace(res, exit, ERROR, "failed(%d) to set status change: %s", res, status);
+
+    res = amxd_trans_apply(&trans, syslog_get_dm());
+    when_failed_trace(res, exit, ERROR, "failed(%d) to apply status change: %s", res, status);
+exit:
+    amxd_trans_clean(&trans);
+    return res;
+}
+
+bool syslog_dm_get_enable(void) {
+    bool enable = false;
+    amxd_object_t* syslog_object = NULL;
+
+    syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
+    when_null_trace(syslog_object, exit, ERROR, "could not get Syslog object");
+
+    enable = amxd_object_get_bool(syslog_object, "Enable", NULL);
+
+exit:
+    return enable;
 }
 
 void _syslog_changed(UNUSED const char* const event_name,
@@ -128,4 +153,18 @@ void _syslog_update_config(const char* const event_name,
                     str_null_as_empty(GET_CHAR(event_data, "name")));
 
     syslog_dm_emit_changed();
+}
+
+void _syslog_app_start(UNUSED const char* const event_name,
+                       UNUSED const amxc_var_t* const event_data,
+                       UNUSED void* const priv) {
+    SAH_TRACEZ_INFO(ME, "app-start");
+    syslog_start();
+}
+
+void _syslog_app_stop(UNUSED const char* const event_name,
+                      UNUSED const amxc_var_t* const event_data,
+                      UNUSED void* const priv) {
+    SAH_TRACEZ_INFO(ME, "app-stop");
+    syslog_stop();
 }

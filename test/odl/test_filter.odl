@@ -1,0 +1,36 @@
+%populate {
+	object 'Syslog' {
+		parameter 'Enable' = true;
+		object 'Source' {
+			instance add(1, 'test_source', 'Alias' = "test_source") {
+                object 'Network' {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "Device.IP.Interface.1.";
+                    parameter 'Port' = 8514;
+                    parameter 'Protocol' = "UDP";
+                }
+			}
+		}
+		object 'Template' {
+			instance add(1, 'test_template', 'Alias' = "test_template") {
+				parameter 'Expression' = "\"$\{MESSAGE\}\\n\"";
+			}
+		}
+		object 'Filter' {
+			instance add(1, 'test_filter', 'Alias' = "test_filter") {
+                parameter 'PatternMatch' = "^Hello World!";
+			}
+		}
+		object 'Action' {
+			instance add(1, 'test_action', 'Alias' = "test_action") {
+                parameter 'SourceRef' = "Syslog.Source.1.";
+                parameter 'TemplateRef' = "Device.Syslog.Template.1.";
+                parameter 'FilterRef' = "Syslog.Filter.1.";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file:///tmp/test_tr181-syslog/test_action.test_file_out.log";
+                }
+            }
+        }
+    }
+}

@@ -21,9 +21,11 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C mod-syslogng/src all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C mod-syslogng/src clean
 
 install: all
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)
@@ -35,6 +37,7 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)$(PROCMONDIR)
 	ln -sfr $(DEST)$(INITDIR)/$(COMPONENT) $(DEST)$(PROCMONDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-syslogng.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-syslogng.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
@@ -49,6 +52,7 @@ package: all
 	rm -f $(PKGDIR)$(PROCMONDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(INITDIR)/$(COMPONENT) $(PKGDIR)$(PROCMONDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-syslogng.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-syslogng.so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
@@ -72,6 +76,7 @@ doc:
 
 test:
 	$(MAKE) -C test run
+	$(MAKE) -C mod-syslogng/test run
 	$(MAKE) -C test coverage
 
 .PHONY: all clean changelog install package doc test

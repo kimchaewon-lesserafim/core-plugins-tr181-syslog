@@ -71,7 +71,7 @@ extern "C"
 #include <stdio.h>
 #include <amxd/amxd_object.h>
 
-void syslog_config_source_populate(FILE* fp, amxd_object_t* instance);
+bool syslog_config_source_parse(amxc_var_t* config);
 
 #ifdef __cplusplus
 }

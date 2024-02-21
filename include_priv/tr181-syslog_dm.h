@@ -69,12 +69,12 @@ extern "C"
 #endif
 
 #include <amxc/amxc.h>
+#include <amxd/amxd_types.h>
 
 void syslog_dm_emit_changed(void);
 
-void _print_event(const char* const event_name,
-                  const amxc_var_t* const event_data,
-                  void* const priv);
+amxd_status_t syslog_dm_set_status(const char* status);
+bool syslog_dm_get_enable(void);
 
 void _syslog_changed(const char* const event_name,
                      const amxc_var_t* const event_data,
@@ -83,6 +83,14 @@ void _syslog_changed(const char* const event_name,
 void _syslog_update_config(const char* const event_name,
                            const amxc_var_t* const event_data,
                            void* const priv);
+
+void _syslog_app_start(const char* const event_name,
+                       const amxc_var_t* const event_data,
+                       void* const priv);
+
+void _syslog_app_stop(const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      void* const priv);
 
 #ifdef __cplusplus
 }

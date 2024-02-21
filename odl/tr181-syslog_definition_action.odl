@@ -1,0 +1,210 @@
+%define {
+    select Syslog {
+
+        /**
+         * This object describes the log action parameters for syslog.
+         *
+         * @version V1.0
+         */
+        %persistent object Action[] {
+             counted with ActionNumberOfEntries;
+
+            /**
+             * A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+             *
+             * The following mandatory constraints MUST be enforced:
+             * The value MUST NOT be empty.
+             * The value MUST start with a letter.
+             * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an “cpe-” prefix.
+             * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry, the Agent MUST (if not supplied by the Controller on creation) choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+             * If the value isn’t assigned by the Controller on creation, the Agent MUST choose an initial value that doesn’t conflict with any existing entries.
+             * This is a non-functional key and its value MUST NOT change once it’s been assigned by the Controller or set internally by the Agent.
+             *
+             * @version V1.0
+             */
+            %unique %key %persistent string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * Specifies one or multiple sources from where the log messages originate.
+             *
+             * Each list item MUST be the Path Name of a row in the "Source." table.
+             * If the referenced object is deleted, the corresponding item MUST be removed from the list.
+             *
+             * Mandatory parameter.
+             *
+             * @version V1.0
+             */
+            %persistent csv_string SourceRef {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * The Filter associated with the {{object}} entry.
+             *
+             * When referencing multiple Filter rules, it is mandatory to execute
+             * them in the order listed within the parameter.
+             *
+             * Example: FilterRef=.Syslog.Filter.3,.Syslog.Filter.1
+             * First filter rule 3 must be executed and then filter rule 1.
+             *
+             * When no Filter is specified the log message will not be filtered.
+             *
+             * @version V1.0
+             */
+            %persistent csv_string FilterRef {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * The Template associated with the "Action" entry.
+             *
+             * When no Template is specified the log message will not be altered by the template system.
+             *
+             * @version V1.0
+             */
+            %persistent string TemplateRef {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * This feature represents the ability to log messages in structured-data format.
+             *
+             * Reference RFC5424(The Syslog Protocol).
+             *
+             * Not implemented yet.
+             *
+             * @version V1.0
+             */
+            %persistent bool StructuredData = false;
+
+            /**
+             * Syslog event
+             *
+             * LogLine: Contains the complete syslog message.
+             *
+             * Not implemented yet.
+             *
+             * @version V1.0
+             */
+            event "LogEvent!" {
+                string LogLine;
+            }
+
+            /**
+            * This object describes the configuration parameters for file logging. If file-archive limits
+            * are not supplied, it is assumed that the local implementation defined limits will be used.
+            *
+            * @version V1.0
+            */
+            %persistent object LogFile {
+                /**
+                * Enables or disables the LogFile functionality.
+                *
+                * @version V1.0
+                */
+                %persistent bool Enable;
+
+                /**
+                * The reference to ".DeviceInfo.VendorLogFile" is automatically constructed
+                * and the ".DeviceInfo.VendorLogFile" is populated with the information based on "FilePath".
+                *
+                * E.g. When "FilePath" = "file:///var/log/messages".
+                * The following entry is automatically added to ".DeviceInfo.VendorLogFile": "file:///var/log/messages".
+                *
+                * Not implemented yet.
+                *
+                * @version V1.0
+                */
+                %persistent string VendorLogFileRef {
+                }
+
+                /**
+                * Destination path and filename of where to create and keep the logfiles.
+                * Which MUST use the uri scheme file.
+                *
+                * Reference RFC8089(The file URI Scheme).
+                *
+                * @version V1.0
+                */
+                %persistent string FilePath {
+                    on action validate call matches_regexp "^file:/";
+                }
+            }
+
+            /**
+            * This object describes the configuration parameters for forwarding syslog messages
+            * to remote relays or collectors.
+            *
+            * @version V1.0
+            */
+            %persistent object LogRemote {
+                /**
+                * Enables or disables the LogRemote functionality.
+                *
+                * @version V1.0
+                */
+                %persistent bool Enable;
+
+                /**
+                * Host name or IP address of the remote server.
+                *
+                * @version V1.0
+                */
+                %persistent string Address;
+
+                /**
+                * Port number of the remote server.
+                *
+                * @version V1.0
+                */
+                %persistent uint16 Port = 514;
+
+                /**
+                * Protocol to be used to deliver the syslog messages to the remote server.
+                *
+                * TLS is not implemented yet.
+                *
+                * @version V1.0
+                */
+                %persistent string Protocol {
+                    default "UDP";
+                    on action validate call check_enum [
+                        "TCP",
+                        "UDP"
+                    ];
+                }
+
+                /**
+                * Certificate that must be used by the syslog service.
+                * Only applicable when Protocol is set to TLS
+                *
+                * The value MUST be the Path Name of a row in the "Security.Certificate." table.
+                *
+                * @version V1.0
+                */
+                %persistent string Certificate {
+                    default "";
+                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[^.]+\.|)$";
+                }
+
+                /**
+                * Ensures authentic and secure connections by validating entity credentials such as certificates or tokens.
+                * Only applicable when Protocol is set to TLS
+                *
+                * In order to validate a certificate, the entire certificate chain,
+                * including the CA certificate, must be valid.
+                *
+                * If any certificate in the chain is found to be invalid, the syslog service must reject the connection.
+                *
+                * @version V1.0
+                */
+                %persistent bool PeerVerify = false;
+            }
+        }
+    }
+}

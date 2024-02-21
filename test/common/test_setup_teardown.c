@@ -83,107 +83,62 @@
 #include "../mocks/mock.h"
 #include "test_defines.h"
 #include "test_setup_teardown.h"
+#include "test_mod_dummy.h"
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_dm.h"
-#include "tr181-syslog_process.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
+#include "tr181-syslog_controller.h"
 
-static syslog_process_cmd_t main_args = {
-    "--no-caps",
-    "--persist-file=" TEST_CONFIG_BASE_PATH ".persist",
-    "--control=" TEST_CONFIG_BASE_PATH ".ctl",
-    "-p", TEST_CONFIG_BASE_PATH ".pid",
-    NULL
-};
-static syslog_process_cmd_t ctl_args = {
-    "--control=" TEST_CONFIG_BASE_PATH ".ctl",
-    NULL
-};
-static syslog_process_cmd_t validate_args = {
-    "--no-caps",
-    NULL
+static test_setup_teardown_t test_default_state = {
+    .app_start = true,
+    .load_ip = true,
 };
 
-static void copy_file(const char* source, const char* target) {
-    FILE* source_file = NULL;
-    FILE* target_file = NULL;
-    int c;
-
-    source_file = fopen(source, "r");
-    target_file = fopen(target, "w");
-    assert_non_null(source_file);
-    assert_non_null(target_file);
-
-    while((c = fgetc(source_file)) != EOF) {
-        fputc(c, target_file);
+int test_setup(void** state) {
+    test_setup_teardown_t* test_state = NULL;
+    if(*state == NULL) {
+        *state = &test_default_state;
     }
+    test_state = *state;
 
-    fclose(source_file);
-    fclose(target_file);
-}
-
-static void test_setup_syslogng() {
-    int mkdir_result = mkdir(CERTIFICATES_LOCATION, S_IRWXU);
-    if(mkdir_result && (errno != EEXIST)) {
-        assert_non_null(1);     /* Real error */
-    }
-
-    assert_int_equal(system("cp -d ../common/certificates/*.0 "CERTIFICATES_LOCATION "/"), 0);
-    copy_file("../common/certificates/ca.pem", CERTIFICATES_LOCATION "/ca.pem");
-    copy_file("../common/certificates/source.crt", CERTIFICATES_LOCATION "/source.crt");
-    copy_file("../common/certificates/source.key", CERTIFICATES_LOCATION "/source.key");
-    copy_file("../common/certificates/destination.crt", CERTIFICATES_LOCATION "/destination.crt");
-    copy_file("../common/certificates/destination.key", CERTIFICATES_LOCATION "/destination.key");
-}
-
-static void append_process_command_args(syslog_process_cmd_t* cmd, const syslog_process_cmd_t* args, size_t offset) {
-    size_t i;
-    for(i = 0; ((i + offset - 1) < SYSLOG_PROCESS_CMD_LEN) && ((*args)[i]) != NULL; i++) {
-        (*cmd)[i + offset] = (*args)[i];
-    }
-    (*cmd)[i + offset] = NULL;
-}
-
-static void test_setup_syslog_proc_cmds(void) {
-    append_process_command_args(&syslog_process.main.cmd, &main_args, 4);
-    append_process_command_args(&syslog_process.ctl.cmd, &ctl_args, 2);
-    append_process_command_args(&syslog_process.validate.cmd, &validate_args, 4);
-}
-
-int test_setup(UNUSED void** state) {
     amxut_bus_setup(NULL);
     sahTraceSetLevel(TRACE_LEVEL_CALLSTACK);
     sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "syslog");
+    sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "mod-dummy");
 
-    syslog_config_set_base(TEST_CONFIG_BASE_PATH);
-    syslog_config.version = (syslog_config_version_t) { // syslog-ng version of amxdev
-        .major = 3,
-        .minor = 28,
-    };
-    test_setup_syslog_proc_cmds();
-
-    /* Create drop in folder in right place, and include it from default config file. */
-    test_setup_syslogng();
-
-    amxut_resolve_function("print_event", _print_event);
     amxut_resolve_function("syslog_changed", _syslog_changed);
     amxut_resolve_function("syslog_update_config", _syslog_update_config);
+    amxut_resolve_function("syslog_app_start", _syslog_app_start);
+    amxut_resolve_function("syslog_app_stop", _syslog_app_stop);
 
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
     amxut_dm_load_odl("../odl/tr181-syslog.odl");
+    if(test_state->load_ip) {
+        amxut_dm_load_odl("../odl/test_ip.odl");
+    }
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
 
+    if(test_state->app_start) {
+        test_mod_dummy_expect_config_update();
+        amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:start", NULL);
+    }
     assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
+    test_mod_dummy_init();
+
     amxut_bus_handle_events();
 
-    assert_true(syslog_process_is_running());
+    assert_true(syslog_controller_is_running());
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
-    amxut_bus_handle_events();
+    amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:stop", NULL);
     assert_int_equal(_syslog_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser()), 0);
+    amxut_bus_handle_events();
+    test_mod_dummy_teardown();
     amxut_bus_teardown(NULL);
-    assert_false(syslog_process_is_running());
+    assert_false(syslog_controller_is_running());
     return 0;
 }

@@ -77,11 +77,13 @@
 
 #include <amxut/amxut_bus.h>
 #include <amxut/amxut_dm.h>
+#include <amxut/amxut_timer.h>
 
-#include "tr181-syslog_process.h"
+#include "tr181-syslog_controller.h"
 
 #include "../mocks/mock.h"
-#include "test_utils.h"
+#include "../common/test_utils.h"
+#include "../common/test_mod_dummy.h"
 #include "test_base.h"
 
 static amxd_object_t* syslog_object(void) {
@@ -90,17 +92,77 @@ static amxd_object_t* syslog_object(void) {
 
 void test_syslog_can_be_started_and_stopped(UNUSED void** state) {
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
-    assert_true(syslog_process_is_running());
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_empty.json", "start_stop");
 }
 
 void test_syslog_can_be_disabled_and_enabled(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
     test_disable_object(syslog_object());
     amxut_bus_handle_events();
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Disabled");
-    assert_false(syslog_process_is_running());
+    assert_false(syslog_controller_is_running());
 
+    test_mod_dummy_expect_config_update();
     test_enable_object(syslog_object());
     amxut_bus_handle_events();
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
-    assert_true(syslog_process_is_running());
+    assert_true(syslog_controller_is_running());
+}
+
+void test_syslog_default_config_can_be_made(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_default.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_default.json", "defaults");
+}
+
+void test_syslog_basic_config_can_be_made(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
+}
+
+void test_syslog_basic_filtered_config_can_be_made(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_filter.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_filter.json", "filter");
+}
+
+void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+    test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic_without_network");
+
+    // Load Device.IP.Interface. & Device.Logical.Interface. somewhere after start to simulate boot order
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
+    amxut_dm_load_odl("../odl/test_ip.odl");
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
+    amxut_bus_handle_events();
+
+    test_mod_dummy_expect_config_update();
+    amxut_timer_go_to_future_ms(6000);
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+    test_mod_dummy_config_equals("../odl/test_basic.json", "basic_with_network");
 }

@@ -75,6 +75,14 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test_setup_teardown(test_syslog_can_be_started_and_stopped, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_syslog_can_be_disabled_and_enabled, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_syslog_default_config_can_be_made, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_syslog_basic_config_can_be_made, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_syslog_basic_filtered_config_can_be_made, test_setup, test_teardown),
+        cmocka_unit_test_prestate_setup_teardown(test_syslog_ip_config_can_be_loaded_later,
+                                                 test_setup, test_teardown, (&(test_setup_teardown_t) {
+            .app_start = true,
+            .load_ip = false,
+        })),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

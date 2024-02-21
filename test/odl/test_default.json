@@ -1,0 +1,65 @@
+{
+    "templates": {
+
+    },
+    "actions": {
+        "varlogmessages": {
+            "destinations": [
+                "action_1_file"
+            ],
+            "sources": [
+                "system",
+                "kernel",
+                "localhost"
+            ],
+            "structured": false
+        }
+    },
+    "options": {
+        "timezone": "+00:00"
+    },
+    "destinations": {
+        "action_1_file": {
+            "type": "file",
+            "filepath": "file:///var/log/messages",
+            "template": ""
+        }
+    },
+    "sources": {
+        "system": {
+            "facility": "All",
+            "endpoints": [
+                {
+                    "type": "system"
+                }
+            ],
+            "severity": "All"
+        },
+        "kernel": {
+            "facility": "Kern",
+            "endpoints": [
+                {
+                    "type": "kernel"
+                }
+            ],
+            "severity": "All"
+        },
+        "localhost": {
+            "facility": "All",
+            "endpoints": [
+                {
+                    "protocol": "UDP",
+                    "type": "network",
+                    "interface": {
+                        "name": "lo"
+                    },
+                    "port": 514
+                }
+            ],
+            "severity": "All"
+        }
+    },
+    "filters": {
+
+    }
+}

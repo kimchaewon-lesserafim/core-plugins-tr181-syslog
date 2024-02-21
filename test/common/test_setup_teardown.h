@@ -63,6 +63,11 @@
 #ifndef __TEST_COMMON_TEST_SETUP_TEARDOWN_H__
 #define __TEST_COMMON_TEST_SETUP_TEARDOWN_H__
 
+typedef struct {
+    bool app_start;
+    bool load_ip;
+} test_setup_teardown_t;
+
 int test_setup(void** state);
 int test_teardown(void** state);
 

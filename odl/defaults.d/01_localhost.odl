@@ -1,0 +1,14 @@
+%populate {
+    object 'Syslog' {
+        object 'Source' {
+            instance add(3, 'localhost', 'Alias' = "localhost") {
+                object 'Network' {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "Device.IP.Interface.1.";
+                    parameter 'Protocol' = "UDP";
+                    parameter 'Port' = 514;
+                }
+            }
+        }
+    }
+}

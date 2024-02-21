@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -66,132 +66,83 @@
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
-#include "tr181-syslog_process.h"
-#include "tr181-syslog_config_logger.h"
-#include "tr181-syslog_config_destination.h"
+#include "tr181-syslog_config_action.h"
 #include "tr181-syslog_config_source.h"
 #include "tr181-syslog_config_template.h"
 #include "tr181-syslog_config_filter.h"
 #include "tr181-syslog_config.h"
 
-#define SYSLOG_CONFIG_BASE "/etc/syslog-ng"
-
-syslog_config_t syslog_config = {
-    .file = SYSLOG_CONFIG_BASE ".conf",
-    .inc_dir = SYSLOG_CONFIG_BASE ".d",
-    .staging = SYSLOG_CONFIG_BASE ".tmp.conf",
-    .version = {
-        .major = 4,
-        .minor = 4,
-    },
-};
+syslog_config_t syslog_config;
 
 syslog_config_instances_t syslog_config_instances[] = {
-    {.path = "Syslog.Filter.", &syslog_config_filter_populate},
-    {.path = "Syslog.Template.", &syslog_config_template_populate},
-    {.path = "Syslog.Source.", &syslog_config_source_populate},
-    {.path = "Syslog.Destination.", &syslog_config_destination_populate},
-    {.path = "Syslog.Logger.", &syslog_config_logger_populate},
-    {0},
+    {.name = "Template", .parse = syslog_config_template_parse},
+    {.name = "Filter", .parse = syslog_config_filter_parse},
+    {.name = "Source", .parse = syslog_config_source_parse},
+    {.name = "Action", .parse = syslog_config_action_parse},
+    {0}
 };
 
-void syslog_config_set_base(const char* base) {
-    strcpy(syslog_config.file, base);
-    strcat(syslog_config.file, ".conf");
-
-    strcpy(syslog_config.inc_dir, base);
-    strcat(syslog_config.inc_dir, ".d");
-
-    strcpy(syslog_config.staging, base);
-    strcat(syslog_config.staging, ".tmp.conf");
-}
-
-static int syslog_config_populate_header(FILE* fp) {
-    return fprintf(fp,
-                   "#############################################\n"
-                   "# tr181-syslog generated syslog-ng.conf file\n"
-                   "#############################################\n"
-                   "\n"
-                   "@version: %d.%d\n"
-                   "@include \"scl.conf\"\n"  // SCL: syslog configuration library (include extra functionality)
-                   "\n"
-                   "options {\n"
-                   "\tchain_hostnames(no);\n"   // Enable or disable the chained hostname format.
-                   "\tcreate_dirs(yes);\n"
-                   "\tkeep_hostname(yes);\n"    // Enable or disable hostname rewriting."
-                   "\tlog_fifo_size(256);\n"    // The number of messages that the output queue can store."
-                   "\tlog_msg_size(1024);\n"    // Maximum length of a message in bytes."
-                   "\tflush_lines(0);\n"        // How many lines are flushed to a destination at a time."
-                   "\tuse_fqdn(no);\n"          // Add Fully Qualified Domain Name instead of short hostname."
-                   "\t%s;\n"                    // The period between two STATS messages (sent by syslog-ng, containing statistics about dropped logs) in seconds."
-                   "\ttime-zone(\"+00:00\");\n" // By default log everything in UTC (instead of local timezone)
-                   "\tsend-time-zone(\"+00:00\");\n"
-                   "\trecv-time-zone(\"+00:00\");\n"
-                   "};\n"
-                   "\n",
-                   syslog_config.version.major,
-                   syslog_config.version.minor,
-                   syslog_config.version.major >= 4 ? "stats(freq(0))" : "stats_freq(0)"
-                   );
-}
-
-static void syslog_config_populate_instances(FILE* fp, const char* path, syslog_config_instance_populate_t populate) {
-    amxd_object_t* instances = amxd_dm_findf(syslog_get_dm(), "%s", path);
-    when_null_trace(instances, exit, ERROR, "Could not get %s object", path);
+bool syslog_config_parse_instances(const char* template, syslog_config_parse_instance_t parse, amxc_var_t* config) {
+    bool rv = false;
+    amxd_object_t* instances = amxd_dm_findf(syslog_get_dm(), "Syslog.%s.", template);
+    when_null_trace(instances, exit, ERROR, "Could not get %s object", template);
 
     amxd_object_for_each(instance, it, instances) {
         amxd_object_t* instance = amxc_container_of(it, amxd_object_t, it);
         when_null_trace(instance, next, ERROR, "Instance is NULL, should not happen");
 
-        populate(fp, instance);
+        when_false_trace(parse(instance, config), exit,
+                         WARNING, "failed to parse %s", template);
 next:
         continue;
     }
+    rv = true;
+exit:
+    return rv;
+}
+
+static void syslog_config_parse_options(amxc_var_t* config) {
+    const char* timezone = NULL;
+    amxc_var_t* options = NULL;
+    amxd_object_t* syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
+
+    when_null_trace(syslog_object, exit, ERROR, "could not get Syslog object");
+
+    timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "DefaultTimeZone"), NULL);
+    when_null_trace(timezone, exit, ERROR, "could not get Syslog.DefaultTimeZone");
+
+    options = amxc_var_add_new_key(config, "options");
+    amxc_var_set_type(options, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, options, "timezone", timezone);
 exit:
     return;
 }
 
-static int syslog_config_populate_footer(FILE* fp) {
-    return fprintf(fp,
-                   "\n"
-                   "@include \"%s\"\n", syslog_config.inc_dir);
-}
-
-bool syslog_config_populate(const char* file) {
-    bool result = false;
-    FILE* fp = NULL;
+bool syslog_config_parse_dm(amxc_var_t* config) {
+    bool rv = true;
+    amxc_var_t* destinations = NULL;
+    amxc_var_set_type(config, AMXC_VAR_ID_HTABLE);
 
     syslog_config.configured = false;
 
-    fp = fopen(file, "w");
-    when_null_trace(fp, exit, ERROR, "Could not open config file '%s' for writing", file);
+    destinations = amxc_var_add_new_key(config, "destinations");
+    amxc_var_set_type(destinations, AMXC_VAR_ID_HTABLE);
 
-    when_false_trace(syslog_config_populate_header(fp) > 0,
-                     exit, ERROR, "Failed to write config header to %s", file);
+    syslog_config_parse_options(config);
 
-    for(syslog_config_instances_t* p = syslog_config_instances; p->path != NULL; p++) {
-        syslog_config_populate_instances(fp, p->path, *p->populate);
+    for(syslog_config_instances_t* i = syslog_config_instances; i->name != NULL; i++) {
+        if(i->parse == NULL) {
+            continue;
+        }
+        if(!i->parse(config)) {
+            SAH_TRACEZ_WARNING(ME, "failed to parse %s", i->name);
+            rv = false;
+        }
     }
 
-    when_false_trace(syslog_config_populate_footer(fp) > 0,
-                     exit, ERROR, "Failed to write config footer to %s", file);
-
-    result = true;
-exit:
-    if(fp != NULL) {
-        fclose(fp);
-    }
-    return result;
-}
-
-bool syslog_config_commit(const char* src, const char* dst) {
-    bool result = false;
-    when_false_trace(rename(src, dst) != -1,
-                     exit, ERROR, "rename(%s, %s) failed: %s", src, dst, strerror(errno));
-    syslog_config.configured = true;
-    result = true;
-exit:
-    return result;
+    syslog_config.configured = rv;
+    return rv;
 }
 
 bool syslog_config_is_configured(void) {

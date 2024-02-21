@@ -109,22 +109,18 @@ amxo_parser_t* syslog_get_parser(void) {
 int _syslog_main(int reason,
                  amxd_dm_t* dm,
                  amxo_parser_t* parser) {
-    int retval = 1;
+    int rv = 0;
     switch(reason) {
-    case 0:     // START
+    case AMXO_START:
         app.dm = dm;
         app.parser = parser;
-        retval = syslog_init();
-        when_failed_trace(retval, exit, ERROR, "Failed to init syslog: %d", retval);
+        rv = syslog_init();
         break;
-    case 1:     // STOP
-        retval = syslog_teardown();
-        when_failed_trace(retval, exit, ERROR, "Failed to teardown syslog: %d", retval);
+    case AMXO_STOP:
+        rv = syslog_teardown();
         app.dm = NULL;
         app.parser = NULL;
         break;
     }
-    retval = 0;
-exit:
-    return retval;
+    return rv;
 }

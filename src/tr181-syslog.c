@@ -66,12 +66,10 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
-
+#include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
-#include <amxp/amxp_signal.h>
-
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
+#include <amxd/amxd_common.h>
+#include <amxb/amxb.h>
 
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -80,121 +78,132 @@
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_dm.h"
 #include "tr181-syslog_config.h"
-#include "tr181-syslog_process.h"
+#include "tr181-syslog_controller.h"
 
-/*
- * Find an instance matching provided ID, under provided object path (like "Syslog.Remote.").
- * ID may be NULL, in which case NULL is returned.
- */
-amxd_object_t* syslog_find_instance(const char* object_path, const char* id) {
-    amxd_object_t* result = NULL;
-    when_null_trace(object_path, exit, ERROR, "Provided object path is NULL");
-    when_null_trace(id, exit, WARNING, "Provided ID is NULL, aborting");
+typedef struct {
+    bool dm_valid;
+    const char* controller;
+} syslog_statuses_t;
 
-    result = amxd_dm_findf(syslog_get_dm(), "%s.[Alias == '%s']", object_path, id);
+typedef struct {
+    amxm_module_t* mod;
+    syslog_statuses_t status;
+    amxp_timer_t* device_reconnect_timer;
+} syslog_t;
+static syslog_t syslog = {.mod = NULL};
+
+syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj) {
+    syslog_object_ref_t ref = {
+        .index = amxd_object_get_index(obj),
+        .alias = GET_CHAR(amxd_object_get_param_value(obj, "Alias"), NULL),
+        .obj = obj,
+    };
+    return ref;
+}
+
+void syslog_try_delayed_device_reconnect(void) {
+    amxp_timer_start(syslog.device_reconnect_timer, 5000);
+}
+
+static bool syslog_can_access_dm_device_network_interfaces(void) {
+    bool rv = false;
+    amxb_bus_ctx_t* device_ctx = amxb_be_who_has("Device.");
+    amxc_var_t get;
+    amxc_var_init(&get);
+
+    when_null_trace(device_ctx, exit, INFO, "Device. is not reachable yet");
+
+    when_failed_trace(amxb_get(device_ctx, "Device.IP.Interface.", 1, &get, 1), exit,
+                      INFO, "Device.IP.Interface. not available yet");
+    when_true(amxc_var_type_of(&get) == AMXC_VAR_ID_NULL, exit);
+
+    when_failed_trace(amxb_get(device_ctx, "Device.Logical.Interface.", 1, &get, 1), exit,
+                      INFO, "Device.Logical.Interface. not available yet");
+    when_true(amxc_var_type_of(&get) == AMXC_VAR_ID_NULL, exit);
+
+    rv = true;
 exit:
-    if(result == NULL) {
-        SAH_TRACEZ_WARNING(ME, "Instance not found for '%s' with ID '%s'", object_path, id);
+    amxc_var_clean(&get);
+    return rv;
+}
+
+static void syslog_try_to_reconnect_device(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
+    if(!syslog_can_access_dm_device_network_interfaces()) {
+        syslog_try_delayed_device_reconnect();
+    } else {
+        syslog_update();
     }
-    return result;
+
 }
 
-static bool syslog_get_enable(void) {
-    bool enable = false;
-    amxd_object_t* syslog_object = NULL;
-
-    syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
-    when_null_trace(syslog_object, exit, ERROR, "Could not get Syslog object");
-
-    enable = amxd_object_get_bool(syslog_object, "Enable", NULL);
-
+static void syslog_status_update(void) {
+    const char* status = "Error";
+    when_false_status(syslog_dm_get_enable(), exit, status = "Disabled");
+    when_false_status(syslog_config_is_configured(), exit, status = "Error_Misconfigured");
+    when_str_empty_status(syslog.status.controller, exit, status = "Error");
+    status = syslog.status.controller;
 exit:
-    return enable;
-}
-
-static void syslog_set_status(syslog_status_t status) {
-    amxd_trans_t trans;
-    amxd_status_t res = amxd_status_unknown_error;
-    const char* status_str = NULL;
-
-    amxd_trans_init(&trans);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    res = amxd_trans_select_pathf(&trans, "Syslog.");
-    when_failed_trace(res, exit, ERROR, "failed(%d) to select Syslog.", res);
-
-    switch(status) {
-    case syslog_status_enabled:
-        status_str = "Enabled";
-        break;
-    case syslog_status_disabled:
-        status_str = "Disabled";
-        break;
-    case syslog_status_error:
-        status_str = "Error";
-        break;
-    case syslog_status_error_misconfigured:
-        status_str = "Error_Misconfigured";
-        break;
-    default:
-        SAH_TRACEZ_ERROR(ME, "Status not supported, aborting status update");
-        goto exit;
-    }
-    res = amxd_trans_set_value(cstring_t, &trans, "Status", status_str);
-    when_failed_trace(res, exit, ERROR, "failed(%d) to set status change: %s", res, status_str);
-
-    res = amxd_trans_apply(&trans, syslog_get_dm());
-    when_failed_trace(res, exit, ERROR, "failed(%d) to apply status change: %s", res, status_str);
-exit:
-    amxd_trans_clean(&trans);
-    return;
-}
-
-static void syslog_update_status(void) {
-    syslog_status_t status = syslog_status_error;
-    when_false_status(syslog_get_enable(), exit, status = syslog_status_disabled);
-    when_false_status(syslog_config_is_configured(), exit, status = syslog_status_error_misconfigured);
-    status = syslog_process_get_status();
-exit:
-    syslog_set_status(status);
-}
-
-static void syslog_update_config(void) {
-    when_false_trace(syslog_config_populate(syslog_config.staging),
-                     exit, ERROR, "failed to create tmp config file: %s", syslog_config.staging);
-    when_failed_trace(syslog_process_validate_config(syslog_config.staging),
-                      exit, ERROR, "validate tmp syslog config failed: %s", syslog_config.staging);
-    when_false_trace(syslog_config_commit(syslog_config.staging, syslog_config.file),
-                     exit, ERROR, "failed to commit config %s to %s", syslog_config.staging, syslog_config.file);
-exit:
-    return;
+    syslog_dm_set_status(status);
 }
 
 void syslog_update(void) {
     SAH_TRACEZ_IN(ME);
-    syslog_update_config();
+    bool enable = syslog_dm_get_enable();
+    amxc_var_t config;
+    amxc_var_init(&config);
 
-    if(!syslog_get_enable()) {
-        when_failed_trace(syslog_process_stop(),
-                          exit, ERROR, "failed to stop syslog-ng process");
-    } else if(syslog_process_is_running()) {
-        when_failed_trace(syslog_process_reload(),
-                          exit, ERROR, "failed to reload config: %s", syslog_config.file);
-    } else {
-        when_failed_trace(syslog_process_start(),
-                          exit, ERROR, "failed to start syslog-ng process");
+    amxp_timer_stop(syslog.device_reconnect_timer);
+
+    syslog.status.dm_valid = syslog_config_parse_dm(&config);
+    if(!syslog.status.dm_valid) {
+        SAH_TRACEZ_ERROR(ME, "something was misconfigured");
     }
+
+    when_false_trace(syslog_controller_update(enable, &config),
+                     exit, ERROR, "failed to update syslog controller");
 exit:
-    syslog_update_status();
+    amxc_var_clean(&config);
     SAH_TRACEZ_OUT(ME);
-    return;
 }
 
-int syslog_init(void) {
-    syslog_dm_emit_changed();
+void syslog_start(void) {
+    syslog_controller_load();
+    syslog_update();
+}
+
+void syslog_stop(void) {
+    syslog_controller_unload();
+}
+
+static int syslog_set_controller_status(UNUSED const char* const function_name,
+                                        amxc_var_t* args,
+                                        UNUSED amxc_var_t* ret) {
+    syslog.status.controller = GET_CHAR(args, NULL);
+    syslog_status_update();
     return 0;
 }
 
+int syslog_init(void) {
+    int rv = -1;
+
+    rv = amxp_timer_new(&syslog.device_reconnect_timer, syslog_try_to_reconnect_device, NULL);
+    when_failed_trace(rv, exit, ERROR, "failed to init Device. DM reconnection timer");
+
+    rv = amxm_module_register(&syslog.mod, NULL, "tr181");
+    when_failed_trace(rv, exit, ERROR, "failed to register syslog as module");
+    amxm_module_add_function(syslog.mod, "controller-status", syslog_set_controller_status);
+    when_failed_trace(rv, exit, ERROR, "failed to add set controller status syslog function");
+exit:
+    return rv;
+}
+
 int syslog_teardown(void) {
-    return syslog_process_stop();
+    int rv = -1;
+    syslog_controller_unload();
+    rv = amxm_module_deregister(&syslog.mod);
+    when_failed_trace(rv, exit, ERROR, "failed to deregister syslog as module");
+
+    amxp_timer_delete(&syslog.device_reconnect_timer);
+exit:
+    return rv;
 }

@@ -1,0 +1,50 @@
+{
+    "templates": {
+        "test_template": {
+            "escape": false,
+            "expr": "\"${MESSAGE}\\n\""
+        }
+    },
+    "actions": {
+        "test_action": {
+            "destinations": [
+                "action_1_file",
+                "action_1_network"
+            ],
+            "template": "test_template",
+            "sources": [
+                "test_source"
+            ],
+            "structured": false
+        }
+    },
+    "options": {
+        "timezone": "+00:00"
+    },
+    "destinations": {
+        "action_1_network": {
+            "type": "network",
+            "protocol": "UDP",
+            "address": "example.org",
+            "port": 514,
+            "template": "test_template"
+        },
+        "action_1_file": {
+            "type": "file",
+            "filepath": "file:///tmp/test_tr181-syslog/test_action.test_file_out.log",
+            "template": "test_template"
+        }
+    },
+    "sources": {
+        "test_source": {
+            "facility": "All",
+            "endpoints": [
+
+            ],
+            "severity": "All"
+        }
+    },
+    "filters": {
+
+    }
+}

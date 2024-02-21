@@ -66,20 +66,21 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 
 #include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
+#include <amxd/amxd_path.h>
 
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
-#include "tr181-syslog_config_remote.h"
-#include "tr181-syslog_config_local.h"
+#include "tr181-syslog_config.h"
 #include "tr181-syslog_config_source.h"
 
 typedef enum {
@@ -97,76 +98,201 @@ typedef struct {
 } syslog_config_source_t;
 syslog_config_source_t syslog_config_source_init;
 
+#define HAS_PREFIX(str, prefix) (strncmp(str, prefix, strlen(prefix)) == 0)
 
-static void syslog_config_source_populate_system(FILE* file) {
-    fprintf(file,
-            "\tsystem();\n"
-            "\tinternal(\n");
+static amxc_var_t* add_source_endpoint(const char* type, amxc_var_t* endpoints) {
+    amxc_var_t* endpoint = amxc_var_add_new(endpoints);
+    amxc_var_set_type(endpoint, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, endpoint, "type", type);
+    return endpoint;
 }
 
-static void syslog_config_source_populate_kernel(FILE* file) {
-    fprintf(file,
-            "\tfile(\"/proc/kmsg\" program_override(\"kernel\")\n");
-}
-
-static bool syslog_config_source_from_instance(amxd_object_t* instance, syslog_config_source_t* source) {
+static bool network_interface_bus_lookup(const char* if_path, amxc_var_t* out) {
     bool rv = false;
-    const char* type = NULL;
+    int res = 0;
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    char* path_root = NULL;
+    amxd_path_t path;
+    amxd_path_init(&path, if_path);
+    path_root = amxd_path_get_first(&path, false);
 
-    when_null(source, exit);
-    amxd_object_get_params(instance, &source->params, amxd_dm_access_private);
+    bus_ctx = amxb_be_who_has(path_root);
+    when_null_trace(bus_ctx, exit, ERROR, "bus ctx not available yet of %s", path_root);
 
-    source->id = GET_CHAR(&source->params, "Alias");
-    when_str_empty(source->id, exit);
-
-    type = GET_CHAR(&source->params, "Type");
-    when_str_empty(type, exit);
-    if(strcmp(type, "local") == 0) {
-        source->type = SOURCE_TYPE_LOCAL;
-    } else if(strcmp(type, "remote") == 0) {
-        source->type = SOURCE_TYPE_REMOTE;
-    } else if(strcmp(type, "system") == 0) {
-        source->type = SOURCE_TYPE_SYSTEM;
-    } else if(strcmp(type, "kernel") == 0) {
-        source->type = SOURCE_TYPE_KERNEL;
-    } else {
-        SAH_TRACEZ_ERROR(ME, "source %s has an unsupported type '%s'", source->id, type);
-        goto exit;
-    }
-
-    source->type_id = GET_CHAR(&source->params, "TypeID");
+    res = amxb_get(bus_ctx, if_path, 5, out, 5);
+    when_failed_trace(res, exit, ERROR, "Failed to acquire network interface: %s", if_path);
 
     rv = true;
+exit:
+    free(path_root);
+    amxd_path_clean(&path);
+    return rv;
+}
+
+static bool network_ip_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    bool rv = false;
+    const char* if_name = NULL;
+    amxc_var_t* res = NULL;
+    amxc_var_t get;
+
+    amxc_var_init(&get);
+
+    when_false(network_interface_bus_lookup(if_path, &get), exit);
+
+    res = amxc_var_get_first(&get);
+    when_null(res, exit);
+
+    amxc_var_for_each(object, res) {
+        const char* key = amxc_var_key(object);
+        if(strcmp(key, if_path) == 0) {
+            if_name = GET_CHAR(object, "Name");
+            continue;
+        }
+    }
+    when_str_empty_trace(if_name, exit, ERROR, "interface %s has no Name", if_path);
+    amxc_var_add_key(cstring_t, interface, "name", if_name);
+
+    rv = true;
+exit:
+    amxc_var_clean(&get);
+    return rv;
+}
+
+static bool network_logical_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    bool rv = false;
+    const char* ip_if_path = NULL;
+    amxc_var_t* res = NULL;
+    amxc_var_t get;
+
+    amxc_var_init(&get);
+
+    when_false(network_interface_bus_lookup(if_path, &get), exit);
+
+    res = amxc_var_get_first(&get);
+    when_null(res, exit);
+
+    amxc_var_for_each(object, res) {
+        const char* key = amxc_var_key(object);
+        if(strcmp(key, if_path) == 0) {
+            ip_if_path = GET_CHAR(object, "LowerLayers");
+            if(!EMPTY_STRING(ip_if_path)) {
+                break;
+            }
+        }
+    }
+
+    when_str_empty_trace(ip_if_path, exit, ERROR, "Failed to lookup logical interface %s", if_path);
+
+    rv = network_ip_interface_lookup(ip_if_path, interface);
+exit:
+    amxc_var_clean(&get);
+    return rv;
+}
+
+static bool network_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    bool rv = false;
+    amxc_string_t ip_if_path;
+    amxc_string_init(&ip_if_path, 0);
+
+    if(HAS_PREFIX(if_path, "Device.Logical.") || HAS_PREFIX(if_path, "Logical.")) {
+        rv = network_logical_interface_lookup(if_path, interface);
+    } else {
+        rv = network_ip_interface_lookup(if_path, interface);
+    }
+
+    if(!rv) {
+        syslog_try_delayed_device_reconnect();
+    }
+    amxc_string_clean(&ip_if_path);
+    return rv;
+}
+
+static bool add_source_network_endpoint(amxd_object_t* network, const char* src_id, amxc_var_t* endpoints) {
+    bool rv = false;
+    const char* interface_path = GET_CHAR(amxd_object_get_param_value(network, "Interface"), NULL);
+    const char* protocol = GET_CHAR(amxd_object_get_param_value(network, "Protocol"), NULL);
+    uint16_t port = amxd_object_get_uint16_t(network, "Port", NULL);
+    amxc_var_t* endpoint = NULL;
+    amxc_var_t interface;
+    amxc_var_init(&interface);
+    amxc_var_set_type(&interface, AMXC_VAR_ID_HTABLE);
+
+    when_str_empty_trace(interface_path, exit, ERROR, "source %s network missing interface", src_id);
+    when_str_empty_trace(protocol, exit, ERROR, "source %s network missing protocol", src_id);
+
+    when_false_trace(network_interface_lookup(interface_path, &interface), exit,
+                     ERROR, "failed to parse interface %s", interface_path);
+
+    endpoint = add_source_endpoint("network", endpoints);
+    amxc_var_add_key(bool, endpoint, "type", "network");
+    amxc_var_set_key(endpoint, "interface", &interface, AMXC_VAR_FLAG_COPY);
+    amxc_var_add_key(uint16_t, endpoint, "port", port);
+    amxc_var_add_key(cstring_t, endpoint, "protocol", protocol);
+
+    rv = true;
+exit:
+    amxc_var_clean(&interface);
+    return rv;
+}
+
+static bool syslog_config_source_parse_instance_endpoints(amxd_object_t* src_inst, const char* src_id, amxc_var_t* endpoints) {
+    bool rv = false;
+    bool kernel = amxd_object_get_bool(src_inst, "KernelMessages", NULL);
+    bool system = amxd_object_get_bool(src_inst, "SystemMessages", NULL);
+    amxd_object_t* network = amxd_object_get_child(src_inst, "Network");
+
+    when_null_trace(network, exit, ERROR, "source %s missing network template", src_id);
+    rv = true;
+
+    if(kernel) {
+        add_source_endpoint("kernel", endpoints);
+    }
+    if(system) {
+        add_source_endpoint("system", endpoints);
+    }
+    if(amxd_object_get_bool(network, "Enable", NULL)) {
+        add_source_network_endpoint(network, src_id, endpoints);
+    }
 exit:
     return rv;
 }
 
-void syslog_config_source_populate(FILE* fp, amxd_object_t* instance) {
-    syslog_config_source_t source = syslog_config_source_init;
-    amxc_var_init(&source.params);
+static bool syslog_config_source_parse_instance(amxd_object_t* src_inst, amxc_var_t* config_sources) {
+    bool rv = false;
+    const char* id = NULL;
+    const char* severity = NULL;
+    const char* facility = NULL;
+    amxc_var_t* endpoints;
+    amxc_var_t source;
 
-    when_false(syslog_config_source_from_instance(instance, &source), exit);
-    SAH_TRACEZ_INFO(ME, "Adding source: %s|%d|%s", source.id, source.type, source.type_id);
+    amxc_var_init(&source);
+    amxc_var_set_type(&source, AMXC_VAR_ID_HTABLE);
 
-    fprintf(fp, "\n"
-            "source s_%s {\n", source.id);
-    switch(source.type) {
-    case SOURCE_TYPE_LOCAL:
-        syslog_config_local_populate(fp, source.type_id);
-        break;
-    case SOURCE_TYPE_REMOTE:
-        syslog_config_remote_populate(fp, source.type_id, false);
-        break;
-    case SOURCE_TYPE_SYSTEM:
-        syslog_config_source_populate_system(fp);
-        break;
-    case SOURCE_TYPE_KERNEL:
-        syslog_config_source_populate_kernel(fp);
-        break;
-    }
-    fprintf(fp, "\t);\n"
-            "};\n");
+    id = GET_CHAR(amxd_object_get_param_value(src_inst, "Alias"), NULL);
+    when_str_empty_trace(id, exit, ERROR, "source has no Id/Alias");
+
+    severity = GET_CHAR(amxd_object_get_param_value(src_inst, "Severity"), NULL);
+    when_str_empty_trace(severity, exit, ERROR, "source %s Severity empty", id);
+    amxc_var_add_key(cstring_t, &source, "severity", severity);
+
+    facility = GET_CHAR(amxd_object_get_param_value(src_inst, "FacilityLevel"), NULL);
+    when_str_empty_trace(facility, exit, ERROR, "source %s FacilityLevel empty", id);
+    amxc_var_add_key(cstring_t, &source, "facility", facility);
+
+    endpoints = amxc_var_add_new_key(&source, "endpoints");
+    amxc_var_set_type(endpoints, AMXC_VAR_ID_LIST);
+    when_false(syslog_config_source_parse_instance_endpoints(src_inst, id, endpoints), exit);
+
+    amxc_var_set_key(config_sources, id, &source, AMXC_VAR_FLAG_COPY);
+    rv = true;
 exit:
-    amxc_var_clean(&source.params);
-    return;
+    amxc_var_clean(&source);
+    return rv;
+}
+
+bool syslog_config_source_parse(amxc_var_t* config) {
+    amxc_var_t* sources = amxc_var_add_new_key(config, "sources");
+    amxc_var_set_type(sources, AMXC_VAR_ID_HTABLE);
+
+    return syslog_config_parse_instances("Source", syslog_config_source_parse_instance, sources);
 }

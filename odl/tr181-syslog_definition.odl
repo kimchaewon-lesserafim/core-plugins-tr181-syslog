@@ -1,13 +1,15 @@
 %define {
     /**
-     * Object containing information about the Syslog Plugin
+     * This object contains global parameters relating to the syslog implementations that is active in the Device.
+     *
+     * Based on "A YANG Data Model for Syslog Configuration/YANGSYSLOG"[https://datatracker.ietf.org/doc/draft-ietf-netmod-syslog-model/]
      *
      * @version V1.0
      */
     %persistent object Syslog {
 
         /**
-         * Bool to enable/disable the Syslog Service
+         * Enables or disables the Syslog service.
          *
          * @version V1.0
          */
@@ -16,30 +18,48 @@
         }
 
         /**
-         * Status of the syslog services,
-         * Enabled: Enable = true and service is running fine.
-         * Disabled: Enable = false;
-         * Error(_Misconfigured): Enable = true and an error is encountered, no syslog available.
+         * Indicates the syslog service operational state. Enumeration of:
+         *
+         * Disabled (Indicates that the Syslog service is disabled)
+         * Enabled (Indicates that the Syslog service is enabled)
+         * Error (Indicates that the Syslog service has encountered an error, OPTIONAL)
+         * Error_Misconfigured: (Enable = true and a misconfiguration was encountered)
          *
          * @version V1.0
          */
         %read-only string Status;
 
+        /**
+         * Syslog controller
+         *
+         * Select which syslog module to use to apply the datamodel
+         *
+         * @version V1.0
+         */
+        %protected %read-only string Controller = "${controller-mod}";
+
+        /**
+         * The default timezone used for incoming and outgoing logs
+         *
+         * If empty use local timezone
+         *
+         * @version V1.0
+         */
+        %protected %persistent string DefaultTimeZone = "+00:00";
+
         event 'Changed';
     }
 }
 
-include "tr181-syslog_definition_destination.odl";
 include "tr181-syslog_definition_filter.odl";
-include "tr181-syslog_definition_local.odl";
-include "tr181-syslog_definition_logger.odl";
-include "tr181-syslog_definition_mqtt.odl";
-include "tr181-syslog_definition_remote.odl";
-include "tr181-syslog_definition_source.odl";
 include "tr181-syslog_definition_template.odl";
 
+include "tr181-syslog_definition_source.odl";
+include "tr181-syslog_definition_action.odl";
+
 %populate {
-    //on event "*" call print_event;
+    on event "app:start" call syslog_app_start;
+    on event "app:stop" call syslog_app_stop;
     on event "dm:instance-added" call syslog_update_config;
     on event "dm:instance-removed" call syslog_update_config;
     on event "dm:object-changed" call syslog_update_config

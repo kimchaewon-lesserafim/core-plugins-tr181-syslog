@@ -86,6 +86,7 @@ extern "C"
 #include <amxd/amxd_transaction.h>
 
 #include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -98,27 +99,32 @@ extern "C"
 
 #define EMPTY_STRING(s) ((s == NULL) || (s[0] == '\0'))
 
+#define OBJECT_REF_PRINTF_FMT "[%d/%s]"
+#define OBJECT_REF_PRINTF_ARG(ref) (ref)->index, (ref)->alias
+
 /**********************************************************
 * Type definitions
 **********************************************************/
-
-typedef enum {
-    syslog_status_disabled,
-    syslog_status_enabled,
-    syslog_status_error,
-    syslog_status_error_misconfigured
-} syslog_status_t;
+typedef struct {
+    uint32_t index;
+    const char* alias;
+    amxd_object_t* obj;
+} syslog_object_ref_t;
 
 /**********************************************************
 * Function Prototypes
 **********************************************************/
 
-int syslog_init(void);
-int syslog_teardown(void);
+void syslog_start(void);
+void syslog_stop(void);
 
 void syslog_update(void);
 
-amxd_object_t* syslog_find_instance(const char* object_path, const char* id);
+int syslog_init(void);
+int syslog_teardown(void);
+
+syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj);
+void syslog_try_delayed_device_reconnect(void);
 
 #ifdef __cplusplus
 }

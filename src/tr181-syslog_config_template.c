@@ -78,30 +78,39 @@
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
+#include "tr181-syslog_config.h"
 #include "tr181-syslog_config_template.h"
 
-void syslog_config_template_populate(FILE* fp, amxd_object_t* instance) {
+static bool syslog_config_template_parse_instance(amxd_object_t* instance, amxc_var_t* templates) {
+    bool rv = false;
     const char* id = NULL;
-    const char* pattern = NULL;
-    amxc_var_t params;
-    amxc_var_init(&params);
-    amxd_object_get_params(instance, &params, amxd_dm_access_private);
+    const char* expr = NULL;
+    bool escape = false;
+    amxc_var_t* template = NULL;
 
-    id = GET_CHAR(&params, "Alias");
-    when_str_empty(id, exit);
+    id = GET_CHAR(amxd_object_get_param_value(instance, "Alias"), NULL);
+    when_str_empty_trace(id, exit, ERROR, "template has no Id/Alias");
 
-    pattern = GET_CHAR(&params, "Pattern");
-    when_str_empty_trace(pattern, exit, WARNING, "template %s has not pattern", id);
+    expr = GET_CHAR(amxd_object_get_param_value(instance, "Expression"), NULL);
+    when_str_empty_trace(expr, exit, ERROR, "template has no Expression");
 
-    fprintf(fp,
-            "\n"
-            "template t_%s {\n"
-            "\ttemplate(%s);\n"
-            "\ttemplate-escape(no);\n"
-            "};\n",
-            id,
-            pattern
-            );
+    escape = amxd_object_get_bool(instance, "EscapeMessage", NULL);
+
+    template = amxc_var_add_new_key(templates, id);
+    when_null_trace(template, exit, ERROR, "failed to add new template: %s", id);
+    amxc_var_set_type(template, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, template, "expr", expr);
+    amxc_var_add_key(bool, template, "escape", escape);
+
+    rv = true;
 exit:
-    amxc_var_clean(&params);
+    return rv;
+}
+
+bool syslog_config_template_parse(amxc_var_t* config) {
+    amxc_var_t* templates = amxc_var_add_new_key(config, "templates");
+    amxc_var_set_type(templates, AMXC_VAR_ID_HTABLE);
+
+    return syslog_config_parse_instances("Template", syslog_config_template_parse_instance, templates);
 }

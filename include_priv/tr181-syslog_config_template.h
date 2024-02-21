@@ -69,9 +69,10 @@ extern "C"
 #endif
 
 #include <stdio.h>
+#include <amxc/amxc.h>
 #include <amxd/amxd_object.h>
 
-void syslog_config_template_populate(FILE* fp, amxd_object_t* instance);
+bool syslog_config_template_parse(amxc_var_t* config);
 
 #ifdef __cplusplus
 }

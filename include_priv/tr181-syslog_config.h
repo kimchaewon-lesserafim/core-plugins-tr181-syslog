@@ -71,30 +71,21 @@ extern "C"
 #include "tr181-syslog.h"
 
 typedef struct {
-    uint32_t major;
-    uint32_t minor;
-} syslog_config_version_t;
-typedef struct {
-    char file[100];    // main config file "<base>.conf" e.g. "/etc/syslog-ng.conf"
-    char inc_dir[100]; // config include directory "<base>.d" e.g. "/etc/syslog-ng.d"
-    char staging[100]; // staged config file (for population and validation) before committing to syslog_config_file e.g. "/etc/syslog-ng.tmp.conf"
     bool configured;
-    syslog_config_version_t version;
 } syslog_config_t;
 extern syslog_config_t syslog_config;
 
-typedef void (syslog_config_instance_populate_t)(FILE* fp, amxd_object_t* instance);
-typedef struct {
-    const char* path;
-    syslog_config_instance_populate_t* populate;
+typedef bool (syslog_config_parse_t)(amxc_var_t* config);
+typedef bool (syslog_config_parse_instance_t)(amxd_object_t* instance, amxc_var_t* config);
+typedef struct syslog_config_instances_s {
+    const char* name;
+    syslog_config_parse_t* parse;
 } syslog_config_instances_t;
 
-bool syslog_config_populate(const char* file);
-bool syslog_config_commit(const char* src, const char* dst);
+bool syslog_config_parse_dm(amxc_var_t* config);
+bool syslog_config_parse_instances(const char* path, syslog_config_parse_instance_t parse, amxc_var_t* config);
 
 bool syslog_config_is_configured(void);
-
-void syslog_config_set_base(const char* base);
 
 #ifdef __cplusplus
 }

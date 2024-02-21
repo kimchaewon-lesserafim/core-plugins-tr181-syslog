@@ -1,0 +1,13 @@
+%populate {
+    object 'Syslog' {
+        object 'Action' {
+            instance add(1, 'varlogmessages', 'Alias' = "varlogmessages") {
+                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"].,Syslog.Source.[Alias == \"kernel\"].,Syslog.Source.[Alias == \"localhost\"].";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file:///var/log/messages";
+                }
+            }
+        }
+    }
+}

@@ -22,8 +22,12 @@
 
     trace-zones = {
         "syslog" = "${default_log_level}",
+        "syslogng" = "${default_log_level}",
         "subproc" = "${default_log_level}"
     };
+
+    controller-mod = "mod-syslogng";
+    mod-dir = "${prefix}${plugin-dir}/${name}/modules";
 }
 
 import "mod-dmext.so";

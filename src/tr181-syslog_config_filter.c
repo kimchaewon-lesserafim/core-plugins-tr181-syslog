@@ -78,22 +78,56 @@
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
+#include "tr181-syslog_config.h"
 #include "tr181-syslog_config_filter.h"
 
-void syslog_config_filter_populate(FILE* fp, amxd_object_t* instance) {
+
+static bool syslog_config_filter_parse_instance(amxd_object_t* instance, amxc_var_t* filters) {
+    bool rv = false;
     const char* id = NULL;
+    const char* facility = NULL;
+    const char* severity = NULL;
+    const char* severity_cmp = NULL;
+    const char* severity_cmp_act = NULL;
     const char* pattern = NULL;
-    amxc_var_t params;
-    amxc_var_init(&params);
+    amxc_var_t* filter = NULL;
 
-    amxd_object_get_params(instance, &params, amxd_dm_access_private);
-    id = GET_CHAR(&params, "Alias");
-    pattern = GET_CHAR(&params, "Pattern");
+    id = GET_CHAR(amxd_object_get_param_value(instance, "Alias"), NULL);
+    when_str_empty_trace(id, exit, ERROR, "filter has no Id/Alias");
 
-    when_str_empty(id, exit);
-    when_str_empty_trace(pattern, exit, WARNING, "No pattern exists for filter %s", id);
+    facility = GET_CHAR(amxd_object_get_param_value(instance, "FacilityLevel"), NULL);
+    when_str_empty_trace(facility, exit, ERROR, "filter %s FacilityLevel empty", id);
 
-    fprintf(fp, "\nfilter f_%s { %s; };\n", id, pattern);
+    severity = GET_CHAR(amxd_object_get_param_value(instance, "SeverityLevel"), NULL);
+    when_str_empty_trace(severity, exit, ERROR, "filter %s SeverityLevel empty", id);
+
+    severity_cmp = GET_CHAR(amxd_object_get_param_value(instance, "SeverityCompare"), NULL);
+    when_str_empty_trace(severity_cmp, exit, ERROR, "filter %s SeverityCompare empty", id);
+
+    severity_cmp_act = GET_CHAR(amxd_object_get_param_value(instance, "SeverityCompareAction"), NULL);
+    when_str_empty_trace(severity_cmp_act, exit, ERROR, "filter %s SeverityCompareAction empty", id);
+
+    pattern = GET_CHAR(amxd_object_get_param_value(instance, "PatternMatch"), NULL);
+    when_null_trace(pattern, exit, ERROR, "filter %s PatternMatch empty", id);
+
+    filter = amxc_var_add_new_key(filters, id);
+    when_null_trace(filter, exit, ERROR, "failed to add new filter: %s", id);
+    amxc_var_set_type(filter, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, filter, "facility", facility);
+    amxc_var_add_key(cstring_t, filter, "severity", severity);
+    amxc_var_add_key(cstring_t, filter, "severity_cmp", severity_cmp);
+    amxc_var_add_key(cstring_t, filter, "severity_cmp_act", severity_cmp_act);
+    amxc_var_add_key(cstring_t, filter, "pattern", pattern);
+
+    rv = true;
 exit:
-    amxc_var_clean(&params);
+    return rv;
+}
+
+bool syslog_config_filter_parse(amxc_var_t* config) {
+    amxc_var_t* filters = amxc_var_add_new_key(config, "filters");
+    amxc_var_set_type(filters, AMXC_VAR_ID_HTABLE);
+
+    return syslog_config_parse_instances("Filter", syslog_config_filter_parse_instance, filters);
 }

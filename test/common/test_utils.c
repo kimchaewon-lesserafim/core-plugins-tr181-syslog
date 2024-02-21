@@ -96,7 +96,7 @@ static bool test_running_as_root(void) {
 
 void skip_test_if_not_root(void) {
     if(!test_running_as_root()) {
-        fprintf(stderr, "Not running as root (skipping)\n");
+        print_message("Not running as root (skipping)\n");
         skip();
     }
 }
@@ -141,131 +141,6 @@ void test_enable_object(amxd_object_t* object) {
 
 void test_disable_object(amxd_object_t* object) {
     test_toggle_object(false, object);
-}
-
-void test_add_destination(const char* id, const char* type, const char* type_id,
-                          const char* template_id, uint32_t suppress) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Destination.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "Type", type);
-    amxd_trans_set_value(cstring_t, &trans, "TypeID", type_id);
-    amxd_trans_set_value(cstring_t, &trans, "Template", template_id);
-    amxd_trans_set_value(uint32_t, &trans, "SuppressTime", suppress);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_filter(const char* id, const char* pattern) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Filter.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "Pattern", pattern);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_local(const char* id, const char* file_path, uint32_t max_filesize,
-                    uint32_t number_of_files) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Local.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "FilePath", file_path);
-    amxd_trans_set_value(uint32_t, &trans, "MaxFileSize", max_filesize);
-    amxd_trans_set_value(uint32_t, &trans, "NumberOfFiles", number_of_files);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_logger(const char* id, bool enable, const char* sources, const char* destinations,
-                     const char* filters) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Logger.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(bool, &trans, "Enable", enable);
-    amxd_trans_set_value(cstring_t, &trans, "Sources", sources);
-    amxd_trans_set_value(cstring_t, &trans, "Destinations", destinations);
-    amxd_trans_set_value(cstring_t, &trans, "Filters", filters);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_remote(const char* id, const char* hostname, uint32_t port,
-                     const char* protocol, const char* ca_dir, const char* key_file,
-                     const char* cert_file, bool verify) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Remote.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "HostName", hostname);
-    amxd_trans_set_value(uint32_t, &trans, "Port", port);
-    amxd_trans_set_value(cstring_t, &trans, "Protocol", protocol);
-    amxd_trans_set_value(cstring_t, &trans, "caDir", ca_dir);
-    amxd_trans_set_value(cstring_t, &trans, "KeyFile", key_file);
-    amxd_trans_set_value(cstring_t, &trans, "CertFile", cert_file);
-    amxd_trans_set_value(bool, &trans, "PeerVerify", verify);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_source(const char* id, const char* type, const char* type_id) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Source.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "Type", type);
-    amxd_trans_set_value(cstring_t, &trans, "TypeID", type_id);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
-}
-
-void test_add_template(const char* id, const char* pattern) {
-    amxd_trans_t trans;
-    amxd_object_t* object = amxd_dm_findf(amxut_bus_dm(), "Syslog.Template.");
-    assert_non_null(object);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_object(&trans, object);
-    amxd_trans_add_inst(&trans, 0, id);
-    amxd_trans_set_value(cstring_t, &trans, "Alias", id);
-    amxd_trans_set_value(cstring_t, &trans, "Pattern", pattern);
-
-    assert_int_equal(amxd_trans_apply(&trans, amxut_bus_dm()), 0);
-    amxd_trans_clean(&trans);
 }
 
 void test_write_to_file(const char* file_path, const char* text) {

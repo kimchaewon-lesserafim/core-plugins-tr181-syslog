@@ -2,31 +2,140 @@
     select Syslog {
 
         /**
-         * Object containing information about the filters:
-         * TODO:
-         * * Is there a need to have a Enable parameter per Filter?
+         * This table defines the processing used to select log messages by comparing syslog message with the provided rules.
+         *
+         * A rule can consist either of "FacilityLevel" - "Severity" and or "PatternMatch".
          *
          * @version V1.0
          */
-        %persistent object Filter[20] {
+        %persistent object Filter[] {
             counted with FilterNumberOfEntries;
 
             /**
-             * the ID/Name of the filter,
-             * To be more inline with TR181, suggest to use Alias here.
+             * A non-volatile unique key used to reference this instance. Alias provides a mechanism for a Controller to label this instance for future reference.
+             *
+             * The following mandatory constraints MUST be enforced:
+             * The value MUST NOT be empty.
+             * The value MUST start with a letter.
+             * If the value is not assigned by the Controller at creation time, the Agent MUST assign a value with an “cpe-” prefix.
+             * At most one entry in this table can exist with a given value for Alias. On creation of a new table entry, the Agent MUST (if not supplied by the Controller on creation) choose an initial value for Alias such that the new entry does not conflict with any existing entries.
+             * If the value isn’t assigned by the Controller on creation, the Agent MUST choose an initial value that doesn’t conflict with any existing entries.
+             * This is a non-functional key and its value MUST NOT change once it’s been assigned by the Controller or set internally by the Agent.
              *
              * @version V1.0
              */
-            %unique %key %persistent string Alias;
+            %unique %key %persistent string Alias {
+                on action validate call check_maximum_length 64;
+            }
 
             /**
-             * the pattern of the filter
-             * ex: "program("sysbus");"
-             * TODO: The format of the filter needs to be described better.
+             * Only the log messages with following Facility levels must be logged.
+             *
+             * Comma-separated list of strings.
+             * Each list item is an enumeration of:
              *
              * @version V1.0
              */
-            %persistent string Pattern;
+            %persistent csv_string FacilityLevel {
+                default "All";
+                on action validate call check_enum [
+                    "Kern",     /** Kernel messages (0) */
+                    "User",     /** User-level messages (1) */
+                    "Mail",     /** Mail system messages (2) */
+                    "Daemon",   /** System daemons messages (3) */
+                    "Auth",     /** Security/authorization messages (4) */
+                    "Syslog",   /** Messages generated internally by syslogd (5) */
+                    "LPR",      /** Line printer subsystem messages (6) */
+                    "News",     /** Network news subsystem (7) */
+                    "UUCP",     /** UUCP subsystem messages (8) */
+                    "Cron",     /** Clock daemon messages (9) */
+                    "AuthPriv", /** Security/authorization messages (10) */
+                    "FTP",      /** FTP daemon messages (11) */
+                    "NTP",      /** NTP subsystem messages (12) */
+                    "Audit",    /** Log audit messages (13) */
+                    "Console",  /** Log alert messages (14) */
+                    "Cron2",    /** Second clock daemon messages (15) */
+                    "Local0",   /** Local use 0 messages (16) */
+                    "Local1",   /** Local use 1 messages (17) */
+                    "Local2",   /** Local use 2 messages (18) */
+                    "Local3",   /** Local use 3 messages (19) */
+                    "Local4",   /** Local use 4 messages (20) */
+                    "Local5",   /** Local use 5 messages (21) */
+                    "Local6",   /** Local use 6 messages (22) */
+                    "Local7",   /** Local use 7 messages (23) */
+                    "All"       /** All facilities are selected */
+                ];
+            }
+
+            /**
+             * Specifies the Severity level filter rules.
+             *
+             * Defines the processing used to select log messages by comparing syslog message severity using
+             * the following processing rules:
+             * - if 'none', do not match.
+             * - if 'all', match.
+             * - else compare message severity with the specified severity according to the default compare rule
+             *   (all messages of the specified severity and greater match).
+             *
+             * This must be used inconjuction with "SeverityCompare" and "SeverityCompareAction".
+             *
+             * @version V1.0
+             */
+            %persistent string SeverityLevel {
+                default "All";
+                on action validate call check_enum [
+                    "Emergency",    /** Indicates that the system is unusable */
+                    "Alert",        /** Indicating that an action must be taken immediately */
+                    "Critical",     /** Indicates a critical condition */
+                    "Error",        /** Indicates a errors condition */
+                    "Warning",      /** Indicates a warning condition */
+                    "Notice",       /** Indicates a informational message */
+                    "Debug",        /** Indicates a debug-level message */
+                    "All",          /** All severities are selected */
+                    "None"          /** No filtering will be applied */
+                ];
+            }
+
+            /**
+             * Describes the comparison method that must be applied when a syslog message is received.
+             *
+             * Not applicable when severity "All" and "None" is configured.
+             *
+             * @version V1.0
+             */
+            %persistent string SeverityCompare {
+                default "EqualOrHigher";
+                on action validate call check_enum [
+                    "Equal",        // Specifies that the severity comparison operation will be equals
+                    "EqualOrHigher" // Specifies that the severity comparison operation will be equals or higher.
+                ];
+            }
+
+            /**
+             * Specifies the process of handling a syslog message based on specified conditions.
+             *
+             * It defines the action that will be taken when the criteria of both "Severity" and "SeverityCompare" are met,
+             * determining the response to the syslog message.
+             *
+             * @version V1.0
+             */
+            %persistent string SeverityCompareAction {
+                default "Log";
+                on action validate call check_enum [
+                    "Log",      // When the selected comparison is true the syslog message will be logged
+                    "Block",    // When the selected comparison is true the syslog message will not be logged
+                    "Stop"      // When the select comparison is true the syslog message will not be logged and no further processing will occur.
+                ];
+            }
+
+            /**
+             * Regular expression pattern designed to match a syslog message that must be logged.
+             *
+             * The format is implementation specific.
+             *
+             * @version V1.0
+             */
+            %persistent string PatternMatch;
         }
     }
 }

@@ -81,19 +81,6 @@ amxd_object_t* test_find_instance(const char* object_path, const char* id);
 void test_enable_object(amxd_object_t* object);
 void test_disable_object(amxd_object_t* object);
 
-void test_add_destination(const char* id, const char* type, const char* type_id,
-                          const char* template_id, uint32_t suppress);
-void test_add_filter(const char* id, const char* pattern);
-void test_add_local(const char* id, const char* file_path, uint32_t max_filesize,
-                    uint32_t number_of_files);
-void test_add_logger(const char* id, bool enable, const char* sources, const char* destinations,
-                     const char* filters);
-void test_add_remote(const char* id, const char* hostname, uint32_t port,
-                     const char* protocol, const char* ca_dir, const char* key_file,
-                     const char* cert_file, bool verify);
-void test_add_source(const char* id, const char* type, const char* type_id);
-void test_add_template(const char* id, const char* pattern);
-
 void test_write_to_file(const char* file_path, const char* text);
 void test_check_file_last_line(const char* file_path, const char* expected_text,
                                int skip_characters);

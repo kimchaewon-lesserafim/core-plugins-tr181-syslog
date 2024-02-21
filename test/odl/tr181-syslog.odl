@@ -1,10 +1,8 @@
 %config {
     name = "tr181-syslog";
-    dm-eventing-enabled = true;
 
     odl = {
         dm-load = true,
-        load-dm-events = true,
         dm-defaults = "defaults.d/"
     };
 
@@ -14,11 +12,13 @@
     };
 
     trace-zones = {
-        "syslog" = 500
+        "syslog" = 500,
+        "mod-dummy" = 500
     };
 
     include-dirs = [
         ".",
+        "../odl/",
         "../../odl/"
     ];
 
@@ -26,10 +26,15 @@
          ".",
          "/usr/lib/amx/modules"
     ];
+
+    controller-mod = "mod-dummy";
+    mod-dir = "../../output/x86_64-linux-gnu/coverage";
 }
 
 //#include "mod_sahtrace.odl";
 
 import "mod-dmext.so";
+
+//include "test_ip.odl";
 
 include "${name}_definition.odl";
