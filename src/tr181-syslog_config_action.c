@@ -95,7 +95,7 @@ exit:
 }
 
 static const char* syslog_config_lookup_ref_id(const char* ref) {
-    const char* id = NULL;
+    const char* id = "";
     const amxc_var_t* id_var = NULL;
     amxd_object_t* obj = amxd_dm_findf(syslog_get_dm(), "%s", syslog_config_ref_clip_prefix(ref));
     when_null(obj, exit);

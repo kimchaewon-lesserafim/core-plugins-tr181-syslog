@@ -1,0 +1,10 @@
+%populate {
+    object 'Syslog' {
+        object 'Template' {
+            instance add(1, 'default_template', 'Alias' = "default_template") {
+                parameter 'Expression' = "\"$\{FULLDATE\} $\{HOST\} $\{MSGHDR\}$\{MSG}\\n\"";
+                parameter 'EscapeMessage' = false;
+            }
+        }
+    }
+}

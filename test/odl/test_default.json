@@ -1,12 +1,16 @@
 {
     "templates": {
-
+        "default_template": {
+            "escape": false,
+            "expr": "\"${FULLDATE} ${HOST} ${MSGHDR}${MSG}\\n\""
+        }
     },
     "actions": {
-        "varlogmessages": {
+        "messages": {
             "destinations": [
                 "action_1_file"
             ],
+            "template": "default_template",
             "sources": [
                 "system",
                 "kernel",
@@ -22,7 +26,7 @@
         "action_1_file": {
             "type": "file",
             "filepath": "file:///var/log/messages",
-            "template": ""
+            "template": "default_template"
         }
     },
     "sources": {
