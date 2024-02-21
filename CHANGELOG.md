@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.1 - 2024-02-21(16:51:14 +0000)
+
+### Fixes
+
+- [tr181-syslog] Required Information: The Home CPE SHALL have the ability to log the time as a four-digit year, month, day, hour, minute, and second.
+
 ## Release v1.0.0 - 2024-02-21(08:37:31 +0000)
 
 ### Breaking

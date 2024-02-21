@@ -1,3 +1,9 @@
+tr181-syslog (1.0.1) unstable; urgency=medium
+
+  * [tr181-syslog] Required Information: The Home CPE SHALL have the ability to log the time as a four-digit year, month, day, hour, minute, and second.
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 21 Feb 2024 16:51:15 +0000
+
 tr181-syslog (1.0.0) unstable; urgency=medium
 
   * [TR181-Syslog] Implementation of the new 2.17 BBF Data model definition Syslog.
