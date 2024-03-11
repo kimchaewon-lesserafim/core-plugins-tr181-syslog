@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.1 - 2024-03-11(12:59:57 +0000)
+
+### Fixes
+
+-  [tr181-syslog] When hostname changes syslog needs to be restarted
+
 ## Release v1.1.0 - 2024-03-11(12:10:59 +0000)
 
 ### New
