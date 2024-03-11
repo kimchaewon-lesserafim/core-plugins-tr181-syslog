@@ -21,7 +21,9 @@
         }
     },
     "options": {
-        "timezone": "+00:00"
+        "send-timezone": "+00:00",
+        "timezone": "+00:00",
+        "recv-timezone": "+00:00"
     },
     "destinations": {
         "action_1_file": {

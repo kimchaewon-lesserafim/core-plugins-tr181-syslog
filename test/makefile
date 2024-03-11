@@ -6,8 +6,10 @@ COVERDIR = $(OBJDIR)/coverage
 COVERREPORT = report
 TEST_ROOTFS_DIR = /tmp/test_tr181-syslog
 TEST_MODS = $(notdir $(wildcard common/mod-*))
+ODLDIR = odl
+OVERWRITE_ODL = $(ODLDIR)/tr181-syslog-overwrite.odl
 
-run: $(TEST_ROOTFS_DIR)/ $(TEST_MODS) | $(COVERDIR)/
+run: $(TEST_ROOTFS_DIR)/ $(TEST_MODS) $(OVERWRITE_ODL) | $(COVERDIR)/
 	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
 	@rm -rf $(COVERDIR)/test_* $(COVERDIR)/common_functions*
 
@@ -40,6 +42,9 @@ $(TEST_ROOTFS_DIR)/:
 # TEST_ROOTFS_DIR is set as PHONY so that it is forcably rebuild every test run
 .PHONY: $(TEST_ROOTFS_DIR)/
 
+
+$(OVERWRITE_ODL):$(ODLDIR)/%.odl: $(ODLDIR)/%.tmpl.odl
+	sed "s:___MOD_DIR___:$(realpath $(COVERDIR)):" $< >$@
 
 $(TEST_MODS): | $(OBJDIR)
 	make -C common/$@

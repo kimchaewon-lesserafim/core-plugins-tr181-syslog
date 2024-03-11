@@ -86,8 +86,11 @@ static int syslogng_update_config(amxc_var_t* config) {
 
     when_false_trace(syslogng_config_populate(config, syslogng_config.staging),
                      exit, ERROR, "failed to create tmp config file: %s", syslogng_config.staging);
-    when_failed_trace(syslogng_process_validate_config(syslogng_config.staging),
-                      exit, ERROR, "validate tmp syslog config failed: %s", syslogng_config.staging);
+    if(!syslogng.skip_validation) {
+        when_failed_trace(syslogng_process_validate_config(syslogng_config.staging),
+                          exit, ERROR, "validate tmp syslog config failed: %s", syslogng_config.staging);
+    }
+    syslogng.skip_validation = false;
     when_false_trace(syslogng_config_commit(syslogng_config.staging, syslogng_config.file),
                      exit, ERROR, "failed to commit config %s to %s", syslogng_config.staging, syslogng_config.file);
 
@@ -147,6 +150,7 @@ int syslogng_stop(void) {
  */
 static AMXM_CONSTRUCTOR syslogng_construct(void) {
     syslogng.enable = false;
+    syslogng.skip_validation = true; // Skip first validation (assumed validated to speedup start at boot)
     syslogng.mod = NULL;
     syslogng.so = amxm_so_get_current();
     amxc_var_init(&syslogng.config);

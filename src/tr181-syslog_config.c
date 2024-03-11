@@ -72,8 +72,6 @@
 #include "tr181-syslog_config_filter.h"
 #include "tr181-syslog_config.h"
 
-syslog_config_t syslog_config;
-
 syslog_config_instances_t syslog_config_instances[] = {
     {.name = "Template", .parse = syslog_config_template_parse},
     {.name = "Filter", .parse = syslog_config_filter_parse},
@@ -103,18 +101,28 @@ exit:
 
 static void syslog_config_parse_options(amxc_var_t* config) {
     const char* timezone = NULL;
+    const char* recv_timezone = NULL;
+    const char* send_timezone = NULL;
     amxc_var_t* options = NULL;
     amxd_object_t* syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
 
     when_null_trace(syslog_object, exit, ERROR, "could not get Syslog object");
 
-    timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "DefaultTimeZone"), NULL);
-    when_null_trace(timezone, exit, ERROR, "could not get Syslog.DefaultTimeZone");
+    timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "TimeZone"), NULL);
+    when_null_trace(timezone, exit, ERROR, "could not get Syslog.TimeZone");
+
+    recv_timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "DefaultReceiveTimeZone"), NULL);
+    when_null_trace(recv_timezone, exit, ERROR, "could not get Syslog.DefaultReceiveTimeZone");
+
+    send_timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "DefaultSendTimeZone"), NULL);
+    when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.DefaultSendTimeZone");
 
     options = amxc_var_add_new_key(config, "options");
     amxc_var_set_type(options, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(cstring_t, options, "timezone", timezone);
+    amxc_var_add_key(cstring_t, options, "recv-timezone", recv_timezone);
+    amxc_var_add_key(cstring_t, options, "send-timezone", send_timezone);
 exit:
     return;
 }
@@ -123,8 +131,6 @@ bool syslog_config_parse_dm(amxc_var_t* config) {
     bool rv = true;
     amxc_var_t* destinations = NULL;
     amxc_var_set_type(config, AMXC_VAR_ID_HTABLE);
-
-    syslog_config.configured = false;
 
     destinations = amxc_var_add_new_key(config, "destinations");
     amxc_var_set_type(destinations, AMXC_VAR_ID_HTABLE);
@@ -141,10 +147,5 @@ bool syslog_config_parse_dm(amxc_var_t* config) {
         }
     }
 
-    syslog_config.configured = rv;
     return rv;
-}
-
-bool syslog_config_is_configured(void) {
-    return syslog_config.configured;
 }

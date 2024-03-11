@@ -1,3 +1,11 @@
+#include "mod_sahtrace.odl";
+
+%config {
+    controller-mod = "mod-dummy";
+    log-dir = "/data/log";
+    mod-dir = "";
+}
+#include "tr181-syslog-overwrite.odl";
 %config {
     name = "tr181-syslog";
 
@@ -27,12 +35,7 @@
          "/usr/lib/amx/modules"
     ];
 
-    controller-mod = "mod-dummy";
-    mod-dir = "../../output/x86_64-linux-gnu/coverage";
 }
-
-//#include "mod_sahtrace.odl";
-
 import "mod-dmext.so";
 
 //include "test_ip.odl";

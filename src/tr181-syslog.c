@@ -82,7 +82,8 @@
 
 typedef struct {
     bool dm_valid;
-    const char* controller;
+    bool updated;
+    char* controller;
 } syslog_statuses_t;
 
 typedef struct {
@@ -90,7 +91,7 @@ typedef struct {
     syslog_statuses_t status;
     amxp_timer_t* device_reconnect_timer;
 } syslog_t;
-static syslog_t syslog = {.mod = NULL};
+static syslog_t syslog = {.mod = NULL, .status = {.updated = true, .controller = NULL}};
 
 syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj) {
     syslog_object_ref_t ref = {
@@ -133,14 +134,14 @@ static void syslog_try_to_reconnect_device(UNUSED amxp_timer_t* timer, UNUSED vo
     } else {
         syslog_update();
     }
-
 }
 
 static void syslog_status_update(void) {
     const char* status = "Error";
     when_false_status(syslog_dm_get_enable(), exit, status = "Disabled");
-    when_false_status(syslog_config_is_configured(), exit, status = "Error_Misconfigured");
-    when_str_empty_status(syslog.status.controller, exit, status = "Error");
+    when_false_status(syslog.status.dm_valid, exit, status = "Error_Misconfigured");
+    when_false(syslog.status.updated, exit);
+    when_str_empty(syslog.status.controller, exit);
     status = syslog.status.controller;
 exit:
     syslog_dm_set_status(status);
@@ -157,11 +158,13 @@ void syslog_update(void) {
     syslog.status.dm_valid = syslog_config_parse_dm(&config);
     if(!syslog.status.dm_valid) {
         SAH_TRACEZ_ERROR(ME, "something was misconfigured");
+        // Keep going so we can still start syslog with the partial or default config
     }
 
-    when_false_trace(syslog_controller_update(enable, &config),
-                     exit, ERROR, "failed to update syslog controller");
+    syslog.status.updated = syslog_controller_update(enable, &config);
+    when_false_trace(syslog.status.updated, exit, ERROR, "failed to update syslog controller");
 exit:
+    syslog_status_update();
     amxc_var_clean(&config);
     SAH_TRACEZ_OUT(ME);
 }
@@ -178,7 +181,8 @@ void syslog_stop(void) {
 static int syslog_set_controller_status(UNUSED const char* const function_name,
                                         amxc_var_t* args,
                                         UNUSED amxc_var_t* ret) {
-    syslog.status.controller = GET_CHAR(args, NULL);
+    free(syslog.status.controller);
+    syslog.status.controller = strdup(GET_CHAR(args, NULL));
     syslog_status_update();
     return 0;
 }

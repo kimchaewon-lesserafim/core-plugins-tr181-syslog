@@ -6,8 +6,8 @@
                 parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"].";
                 object 'LogFile' {
                     parameter 'Enable' = true;
-                    parameter 'VendorLogFileRef' = "DeviceInfo.VendorLogFile.[Alias = \"messages\"].";
-                    parameter 'FilePath' = "file:///var/log/messages";
+                    parameter 'VendorLogFileRef' = "DeviceInfo.VendorLogFile.[Alias == \"messages\"].";
+                    parameter 'FilePath' = "file://${log-dir}/messages";
                 }
             }
         }

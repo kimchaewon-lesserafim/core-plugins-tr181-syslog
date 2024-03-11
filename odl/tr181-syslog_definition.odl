@@ -39,13 +39,38 @@
         %protected %read-only string Controller = "${controller-mod}";
 
         /**
-         * The default timezone used for incoming and outgoing logs
+         * Convert timestamps to the timezone specified by this option.
+         *
+         * If this option is not set, then the original timezone information in the message is used.
+         *
+         * @version V1.0
+         */
+        %protected %persistent string TimeZone = "+00:00";
+
+        /**
+         * The default timezone used for incoming logs
          *
          * If empty use local timezone
          *
          * @version V1.0
          */
-        %protected %persistent string DefaultTimeZone = "+00:00";
+        %protected %persistent string DefaultReceiveTimeZone = "+00:00";
+
+        /**
+         * The default timezone used for outgoing logs
+         *
+         * If empty use original timezone of the log
+         *
+         * @version V1.0
+         */
+        %protected %persistent string DefaultSendTimeZone = "+00:00";
+
+        /**
+         * Syslog default log directory
+         *
+         * @version V1.0
+         */
+        %protected %read-only string LogDir = "${log-dir}";
 
         event 'Changed';
     }

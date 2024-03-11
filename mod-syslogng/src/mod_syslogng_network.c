@@ -80,7 +80,7 @@
 
 bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file) {
     bool rv = false;
-    const char* addr = GET_CHAR(network, "addr");
+    const char* addr = GET_CHAR(network, "address");
     const char* interface = GETP_CHAR(network, "interface.name");
     const char* protocol = GET_CHAR(network, "protocol");
     uint32_t port = GET_UINT32(network, "port");

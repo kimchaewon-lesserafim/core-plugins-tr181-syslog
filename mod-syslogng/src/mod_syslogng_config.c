@@ -130,14 +130,20 @@ static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp) {
 
     if(options != NULL) {
         const char* timezone = GET_CHAR(options, "timezone");
+        const char* recv_timezone = GET_CHAR(options, "recv-timezone");
+        const char* send_timezone = GET_CHAR(options, "send-timezone");
 
-        // Overwrite default local timezone in incoming and outgoing logs
+        // Overwrite default local timezone in logs
         if(!EMPTY_STRING(timezone)) {
-            rv &= fprintf_success(fp,
-                                  "\ttime-zone(\"%s\");\n"
-                                  "\tsend-time-zone(\"%s\");\n"
-                                  "\trecv-time-zone(\"%s\");\n",
-                                  timezone, timezone, timezone);
+            rv &= fprintf_success(fp, "\ttime-zone(\"%s\");\n", timezone);
+        }
+        // Overwrite default local timezone in incoming logs
+        if(!EMPTY_STRING(recv_timezone)) {
+            rv &= fprintf_success(fp, "\trecv-time-zone(\"%s\");\n", recv_timezone);
+        }
+        // Overwrite default local timezone in outgoing logs
+        if(!EMPTY_STRING(send_timezone)) {
+            rv &= fprintf_success(fp, "\tsend-time-zone(\"%s\");\n", send_timezone);
         }
     }
 

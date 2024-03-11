@@ -97,6 +97,8 @@ void create_empty_config(amxc_var_t* config) {
 
     options = add_config_sub_hash(config, "options");
     amxc_var_add_key(cstring_t, options, "timezone", "+00:00");
+    amxc_var_add_key(cstring_t, options, "recv-timezone", "+00:00");
+    amxc_var_add_key(cstring_t, options, "send-timezone", "+00:00");
 }
 
 
@@ -208,7 +210,7 @@ amxc_var_t* config_add_destination_file(amxc_var_t* config, const char* id, cons
 static amxc_var_t* config_add_destination_network(amxc_var_t* config, const char* id, const char* template, const char* addr, uint32_t port, const char* protocol) {
     amxc_var_t* destination = config_add_destination(config, id, "network", template);
     amxc_var_add_key(cstring_t, destination, "protocol", protocol);
-    amxc_var_add_key(cstring_t, destination, "addr", addr);
+    amxc_var_add_key(cstring_t, destination, "address", addr);
     amxc_var_add_key(uint32_t, destination, "port", port);
     return destination;
 }

@@ -100,6 +100,7 @@ typedef struct  {
     amxm_module_t* mod;
     amxm_shared_object_t* so;
     bool enable;
+    bool skip_validation;
     amxc_var_t config;
 } mod_syslogng_t;
 extern mod_syslogng_t syslogng;

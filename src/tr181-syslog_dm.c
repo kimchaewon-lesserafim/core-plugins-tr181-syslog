@@ -92,7 +92,6 @@ void syslog_dm_emit_changed(void) {
     amxd_object_emit_signal(syslog_object, "Changed", &var);
 exit:
     amxc_var_clean(&var);
-    return;
 }
 
 amxd_status_t syslog_dm_set_status(const char* status) {

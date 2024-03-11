@@ -1,15 +1,15 @@
 #include "mod_sahtrace.odl";
 
 %config {
+    controller-mod = "mod-syslogng";
+    mod-dir = "${prefix}${plugin-dir}/${name}/modules";
+    log-dir = "/var/log";
+}
+#include "tr181-syslog-overwrite.odl";
+%config {
     name = "tr181-syslog";
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
-
-
-    sahtrace = {
-        type = "syslog",
-        level = "${default_log_level}"
-    };
 
     odl = {
         dm-load = true,
@@ -20,18 +20,23 @@
         directory = "${storage-path}/odl"
     };
 
+    sahtrace = {
+        type = "file",
+        level = "${default_log_level}",
+        file = "${log-dir}/syslog",
+        time-type = "sys-date",
+        time-format = "%Y %b %e %H:%M:%S", // "2024 Mar  1 14:12:46"
+        time-local = false
+    };
+
     trace-zones = {
         "syslog" = "${default_log_level}",
         "syslogng" = "${default_log_level}",
         "subproc" = "${default_log_level}"
     };
-
-    controller-mod = "mod-syslogng";
-    mod-dir = "${prefix}${plugin-dir}/${name}/modules";
 }
 
 import "mod-dmext.so";
-#include "mod_sahtrace.odl";
 
 import "${name}.so" as "${name}";
 

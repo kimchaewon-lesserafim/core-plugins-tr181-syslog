@@ -70,11 +70,6 @@ extern "C"
 
 #include "tr181-syslog.h"
 
-typedef struct {
-    bool configured;
-} syslog_config_t;
-extern syslog_config_t syslog_config;
-
 typedef bool (syslog_config_parse_t)(amxc_var_t* config);
 typedef bool (syslog_config_parse_instance_t)(amxd_object_t* instance, amxc_var_t* config);
 typedef struct syslog_config_instances_s {
@@ -84,8 +79,6 @@ typedef struct syslog_config_instances_s {
 
 bool syslog_config_parse_dm(amxc_var_t* config);
 bool syslog_config_parse_instances(const char* path, syslog_config_parse_instance_t parse, amxc_var_t* config);
-
-bool syslog_config_is_configured(void);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,3 @@
+%config {
+    %global mod-dir = "___MOD_DIR___";
+}

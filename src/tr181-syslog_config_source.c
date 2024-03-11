@@ -117,7 +117,7 @@ static bool network_interface_bus_lookup(const char* if_path, amxc_var_t* out) {
     path_root = amxd_path_get_first(&path, false);
 
     bus_ctx = amxb_be_who_has(path_root);
-    when_null_trace(bus_ctx, exit, ERROR, "bus ctx not available yet of %s", path_root);
+    when_null_trace(bus_ctx, exit, WARNING, "bus ctx not available yet of %s", path_root);
 
     res = amxb_get(bus_ctx, if_path, 5, out, 5);
     when_failed_trace(res, exit, ERROR, "Failed to acquire network interface: %s", if_path);
@@ -221,7 +221,7 @@ static bool add_source_network_endpoint(amxd_object_t* network, const char* src_
     when_str_empty_trace(protocol, exit, ERROR, "source %s network missing protocol", src_id);
 
     when_false_trace(network_interface_lookup(interface_path, &interface), exit,
-                     ERROR, "failed to parse interface %s", interface_path);
+                     WARNING, "failed to parse interface %s", interface_path);
 
     endpoint = add_source_endpoint("network", endpoints);
     amxc_var_add_key(bool, endpoint, "type", "network");
