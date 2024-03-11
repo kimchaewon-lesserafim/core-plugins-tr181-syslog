@@ -74,10 +74,14 @@
 static uint32_t changed_counter = 0;
 
 static bool syslog_dm_events_allowed(void) {
-    return syslog_get_dm() != NULL;
+    SAH_TRACEZ_IN(ME);
+    bool res = syslog_get_dm() != NULL;
+    SAH_TRACEZ_OUT(ME);
+    return res;
 }
 
 void syslog_dm_emit_changed(void) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t var;
     amxd_object_t* syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
 
@@ -92,9 +96,11 @@ void syslog_dm_emit_changed(void) {
     amxd_object_emit_signal(syslog_object, "Changed", &var);
 exit:
     amxc_var_clean(&var);
+    SAH_TRACEZ_OUT(ME);
 }
 
 amxd_status_t syslog_dm_set_status(const char* status) {
+    SAH_TRACEZ_IN(ME);
     amxd_trans_t trans;
     amxd_status_t res = amxd_status_unknown_error;
 
@@ -111,10 +117,12 @@ amxd_status_t syslog_dm_set_status(const char* status) {
     when_failed_trace(res, exit, ERROR, "failed(%d) to apply status change: %s", res, status);
 exit:
     amxd_trans_clean(&trans);
+    SAH_TRACEZ_OUT(ME);
     return res;
 }
 
 bool syslog_dm_get_enable(void) {
+    SAH_TRACEZ_IN(ME);
     bool enable = false;
     amxd_object_t* syslog_object = NULL;
 
@@ -124,18 +132,21 @@ bool syslog_dm_get_enable(void) {
     enable = amxd_object_get_bool(syslog_object, "Enable", NULL);
 
 exit:
+    SAH_TRACEZ_OUT(ME);
     return enable;
 }
 
 void _syslog_changed(UNUSED const char* const event_name,
                      const amxc_var_t* const event_data,
                      UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     uint32_t counter = GET_UINT32(event_data, "counter");
     when_false(counter >= changed_counter || counter == 0, exit);
     changed_counter = 0;
 
     syslog_update();
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
@@ -146,24 +157,41 @@ static const char* str_null_as_empty(const char* str) {
 void _syslog_update_config(const char* const event_name,
                            const amxc_var_t* const event_data,
                            UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     SAH_TRACEZ_INFO(ME, "config updated by %s %s %s",
                     event_name,
                     GET_CHAR(event_data, "object"),
                     str_null_as_empty(GET_CHAR(event_data, "name")));
 
     syslog_dm_emit_changed();
+    SAH_TRACEZ_OUT(ME);
+}
+
+amxd_status_t _Reload(UNUSED amxd_object_t* object,
+                      UNUSED amxd_function_t* func,
+                      UNUSED amxc_var_t* args,
+                      UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
+    amxd_status_t status = amxd_status_ok;
+    syslog_update();
+    SAH_TRACEZ_OUT(ME);
+    return status;
 }
 
 void _syslog_app_start(UNUSED const char* const event_name,
                        UNUSED const amxc_var_t* const event_data,
                        UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     SAH_TRACEZ_INFO(ME, "app-start");
     syslog_start();
+    SAH_TRACEZ_OUT(ME);
 }
 
 void _syslog_app_stop(UNUSED const char* const event_name,
                       UNUSED const amxc_var_t* const event_data,
                       UNUSED void* const priv) {
+    SAH_TRACEZ_IN(ME);
     SAH_TRACEZ_INFO(ME, "app-stop");
     syslog_stop();
+    SAH_TRACEZ_OUT(ME);
 }

@@ -72,6 +72,12 @@
          */
         %protected %read-only string LogDir = "${log-dir}";
 
+        /**
+        * This command is issued to reload the syslog application.
+        * @version V1.0
+        */
+        %protected void Reload();
+
         event 'Changed';
     }
 }

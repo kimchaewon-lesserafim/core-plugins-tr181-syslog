@@ -82,6 +82,7 @@
 #include "tr181-syslog_config_template.h"
 
 static bool syslog_config_template_parse_instance(amxd_object_t* instance, amxc_var_t* templates) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* id = NULL;
     const char* expr = NULL;
@@ -105,12 +106,17 @@ static bool syslog_config_template_parse_instance(amxd_object_t* instance, amxc_
 
     rv = true;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_config_template_parse(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
+    bool res = false;
     amxc_var_t* templates = amxc_var_add_new_key(config, "templates");
     amxc_var_set_type(templates, AMXC_VAR_ID_HTABLE);
 
-    return syslog_config_parse_instances("Template", syslog_config_template_parse_instance, templates);
+    res = syslog_config_parse_instances("Template", syslog_config_template_parse_instance, templates);
+    SAH_TRACEZ_OUT(ME);
+    return res;
 }

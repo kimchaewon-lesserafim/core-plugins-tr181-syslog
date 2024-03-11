@@ -83,6 +83,7 @@
 
 
 static bool syslog_config_filter_parse_instance(amxd_object_t* instance, amxc_var_t* filters) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* id = NULL;
     const char* facility = NULL;
@@ -122,12 +123,17 @@ static bool syslog_config_filter_parse_instance(amxd_object_t* instance, amxc_va
 
     rv = true;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_config_filter_parse(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
+    bool res = false;
     amxc_var_t* filters = amxc_var_add_new_key(config, "filters");
     amxc_var_set_type(filters, AMXC_VAR_ID_HTABLE);
 
-    return syslog_config_parse_instances("Filter", syslog_config_filter_parse_instance, filters);
+    res = syslog_config_parse_instances("Filter", syslog_config_filter_parse_instance, filters);
+    SAH_TRACEZ_OUT(ME);
+    return res;
 }

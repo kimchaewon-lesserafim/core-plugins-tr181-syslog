@@ -94,19 +94,24 @@ typedef struct {
 static syslog_t syslog = {.mod = NULL, .status = {.updated = true, .controller = NULL}};
 
 syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj) {
+    SAH_TRACEZ_IN(ME);
     syslog_object_ref_t ref = {
         .index = amxd_object_get_index(obj),
         .alias = GET_CHAR(amxd_object_get_param_value(obj, "Alias"), NULL),
         .obj = obj,
     };
+    SAH_TRACEZ_OUT(ME);
     return ref;
 }
 
 void syslog_try_delayed_device_reconnect(void) {
+    SAH_TRACEZ_IN(ME);
     amxp_timer_start(syslog.device_reconnect_timer, 5000);
+    SAH_TRACEZ_OUT(ME);
 }
 
 static bool syslog_can_access_dm_device_network_interfaces(void) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxb_bus_ctx_t* device_ctx = amxb_be_who_has("Device.");
     amxc_var_t get;
@@ -125,18 +130,22 @@ static bool syslog_can_access_dm_device_network_interfaces(void) {
     rv = true;
 exit:
     amxc_var_clean(&get);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static void syslog_try_to_reconnect_device(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
+    SAH_TRACEZ_IN(ME);
     if(!syslog_can_access_dm_device_network_interfaces()) {
         syslog_try_delayed_device_reconnect();
     } else {
         syslog_update();
     }
+    SAH_TRACEZ_OUT(ME);
 }
 
 static void syslog_status_update(void) {
+    SAH_TRACEZ_IN(ME);
     const char* status = "Error";
     when_false_status(syslog_dm_get_enable(), exit, status = "Disabled");
     when_false_status(syslog.status.dm_valid, exit, status = "Error_Misconfigured");
@@ -145,6 +154,7 @@ static void syslog_status_update(void) {
     status = syslog.status.controller;
 exit:
     syslog_dm_set_status(status);
+    SAH_TRACEZ_OUT(ME);
 }
 
 void syslog_update(void) {
@@ -170,24 +180,31 @@ exit:
 }
 
 void syslog_start(void) {
+    SAH_TRACEZ_IN(ME);
     syslog_controller_load();
     syslog_update();
+    SAH_TRACEZ_OUT(ME);
 }
 
 void syslog_stop(void) {
+    SAH_TRACEZ_IN(ME);
     syslog_controller_unload();
+    SAH_TRACEZ_OUT(ME);
 }
 
 static int syslog_set_controller_status(UNUSED const char* const function_name,
                                         amxc_var_t* args,
                                         UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
     free(syslog.status.controller);
     syslog.status.controller = strdup(GET_CHAR(args, NULL));
     syslog_status_update();
+    SAH_TRACEZ_OUT(ME);
     return 0;
 }
 
 int syslog_init(void) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
 
     rv = amxp_timer_new(&syslog.device_reconnect_timer, syslog_try_to_reconnect_device, NULL);
@@ -198,10 +215,12 @@ int syslog_init(void) {
     amxm_module_add_function(syslog.mod, "controller-status", syslog_set_controller_status);
     when_failed_trace(rv, exit, ERROR, "failed to add set controller status syslog function");
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 int syslog_teardown(void) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     syslog_controller_unload();
     rv = amxm_module_deregister(&syslog.mod);
@@ -209,5 +228,6 @@ int syslog_teardown(void) {
 
     amxp_timer_delete(&syslog.device_reconnect_timer);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }

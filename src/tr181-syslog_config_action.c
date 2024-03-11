@@ -85,16 +85,19 @@
 #define ACTION_PRINTF_ARG(act) OBJECT_REF_PRINTF_ARG(act)
 
 static const char* syslog_config_ref_clip_prefix(const char* ref) {
+    SAH_TRACEZ_IN(ME);
     const char* const device_prefix = "Device.";
     const char* clipped = ref;
     when_str_empty(ref, exit);
     when_false(strncmp(clipped, device_prefix, strlen(device_prefix)) == 0, exit);
     clipped += strlen(device_prefix);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return clipped;
 }
 
 static const char* syslog_config_lookup_ref_id(const char* ref) {
+    SAH_TRACEZ_IN(ME);
     const char* id = "";
     const amxc_var_t* id_var = NULL;
     amxd_object_t* obj = amxd_dm_findf(syslog_get_dm(), "%s", syslog_config_ref_clip_prefix(ref));
@@ -103,10 +106,12 @@ static const char* syslog_config_lookup_ref_id(const char* ref) {
     when_null(id_var, exit);
     id = GET_CHAR(id_var, NULL);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return id;
 }
 
 static bool syslog_config_action_parse_refs(amxd_object_t* act_inst, const char* in_name, const char* out_name, amxc_var_t* config_out, size_t* count) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxc_var_t* config_refs = NULL;
     const amxc_var_t* act_ref = amxd_object_get_param_value(act_inst, in_name);
@@ -142,10 +147,12 @@ static bool syslog_config_action_parse_refs(amxd_object_t* act_inst, const char*
     rv = true;
 exit:
     amxc_var_clean(&refs);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_action_parse_logfile(amxd_object_t* logfile, syslog_object_ref_t* act, amxc_var_t* act_dest, amxc_var_t* cfg_dest) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* filepath = NULL;
     const char* dest_id_str = NULL;
@@ -176,10 +183,12 @@ exit:
     SAH_TRACEZ_INFO(ME, "parsed " ACTION_PRINTF_FMT " rv=%d file=%s",
                     ACTION_PRINTF_ARG(act), rv, filepath);
     amxc_string_clean(&dest_id);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_action_parse_logremote(amxd_object_t* logremote, syslog_object_ref_t* act, amxc_var_t* act_dest, amxc_var_t* cfg_dest) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* address = NULL;
     const char* protocol = NULL;
@@ -224,10 +233,12 @@ exit:
     SAH_TRACEZ_INFO(ME, "parsed "ACTION_PRINTF_FMT " rv=%d",
                     ACTION_PRINTF_ARG(act), rv);
     amxc_string_clean(&dest_id);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_action_parse_destinations(syslog_object_ref_t* act, amxc_var_t* action, amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxd_object_t* logfile = amxd_object_get_child(act->obj, "LogFile");
     amxd_object_t* logremote = amxd_object_get_child(act->obj, "LogRemote");
@@ -250,10 +261,12 @@ static bool syslog_config_action_parse_destinations(syslog_object_ref_t* act, am
         when_false(rv, exit);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     syslog_object_ref_t act = syslog_object_get_ref(act_inst);
     size_t sources = 0;
@@ -278,12 +291,17 @@ static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_va
     rv = true;
 exit:
     amxc_var_clean(&action);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_config_action_parse(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
+    bool res = false;
     amxc_var_t* actions = amxc_var_add_new_key(config, "actions");
     amxc_var_set_type(actions, AMXC_VAR_ID_HTABLE);
 
-    return syslog_config_parse_instances("Action", syslog_config_action_parse_instance, config);
+    res = syslog_config_parse_instances("Action", syslog_config_action_parse_instance, config);
+    SAH_TRACEZ_OUT(ME);
+    return res;
 }

@@ -72,23 +72,30 @@ typedef struct {
 static syslog_controller_t syslog_controller;
 
 static const char* syslog_controller_name(void) {
+    SAH_TRACEZ_IN(ME);
     amxd_object_t* syslog_obj = amxd_dm_get_object(syslog_get_dm(), "Syslog");
     const amxc_var_t* controller = amxd_object_get_param_value(syslog_obj, "Controller");
+    SAH_TRACEZ_OUT(ME);
     return GET_CHAR(controller, NULL);
 }
 
 static const char* syslog_mod_dir(void) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t* mod_dir = amxo_parser_get_config(syslog_get_parser(), "mod-dir");
+    SAH_TRACEZ_OUT(ME);
     return GET_CHAR(mod_dir, NULL);
 }
 
 static int syslog_controller_execute(const char* func, amxc_var_t* args, amxc_var_t* ret) {
+    SAH_TRACEZ_IN(ME);
     int rv = amxm_so_execute_function(syslog_controller.so, syslog_controller_name(), func, args, ret);
     SAH_TRACEZ_INFO(ME, "executed syslog module function(%s) %d", func, rv);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_controller_load(void) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* controller = syslog_controller_name();
     const char* mod_dir = syslog_mod_dir();
@@ -107,17 +114,21 @@ bool syslog_controller_load(void) {
     rv = true;
 exit:
     amxc_string_clean(&so_path);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_controller_unload(void) {
+    SAH_TRACEZ_IN(ME);
     if(syslog_controller.so != NULL) {
         amxm_so_close(&syslog_controller.so);
     }
+    SAH_TRACEZ_OUT(ME);
     return true;
 }
 
 bool syslog_controller_update(bool enable, amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     int rv = -1;
     amxc_var_t args;
     amxc_var_t ret;
@@ -131,10 +142,12 @@ bool syslog_controller_update(bool enable, amxc_var_t* config) {
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+    SAH_TRACEZ_OUT(ME);
     return rv == 0;
 }
 
 bool syslog_controller_is_running(void) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxc_var_t args;
     amxc_var_t ret;
@@ -149,5 +162,6 @@ bool syslog_controller_is_running(void) {
 exit:
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }

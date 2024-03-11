@@ -84,6 +84,11 @@ void _syslog_update_config(const char* const event_name,
                            const amxc_var_t* const event_data,
                            void* const priv);
 
+amxd_status_t _Reload(amxd_object_t* object,
+                      amxd_function_t* func,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
 void _syslog_app_start(const char* const event_name,
                        const amxc_var_t* const event_data,
                        void* const priv);

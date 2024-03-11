@@ -81,6 +81,7 @@ syslog_config_instances_t syslog_config_instances[] = {
 };
 
 bool syslog_config_parse_instances(const char* template, syslog_config_parse_instance_t parse, amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxd_object_t* instances = amxd_dm_findf(syslog_get_dm(), "Syslog.%s.", template);
     when_null_trace(instances, exit, ERROR, "Could not get %s object", template);
@@ -96,10 +97,12 @@ next:
     }
     rv = true;
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static void syslog_config_parse_options(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     const char* timezone = NULL;
     const char* recv_timezone = NULL;
     const char* send_timezone = NULL;
@@ -124,10 +127,12 @@ static void syslog_config_parse_options(amxc_var_t* config) {
     amxc_var_add_key(cstring_t, options, "recv-timezone", recv_timezone);
     amxc_var_add_key(cstring_t, options, "send-timezone", send_timezone);
 exit:
+    SAH_TRACEZ_OUT(ME);
     return;
 }
 
 bool syslog_config_parse_dm(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
     bool rv = true;
     amxc_var_t* destinations = NULL;
     amxc_var_set_type(config, AMXC_VAR_ID_HTABLE);
@@ -147,5 +152,7 @@ bool syslog_config_parse_dm(amxc_var_t* config) {
         }
     }
 
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
+

@@ -101,13 +101,16 @@ syslog_config_source_t syslog_config_source_init;
 #define HAS_PREFIX(str, prefix) (strncmp(str, prefix, strlen(prefix)) == 0)
 
 static amxc_var_t* add_source_endpoint(const char* type, amxc_var_t* endpoints) {
+    SAH_TRACEZ_IN(ME);
     amxc_var_t* endpoint = amxc_var_add_new(endpoints);
     amxc_var_set_type(endpoint, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, endpoint, "type", type);
+    SAH_TRACEZ_OUT(ME);
     return endpoint;
 }
 
 static bool network_interface_bus_lookup(const char* if_path, amxc_var_t* out) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     int res = 0;
     amxb_bus_ctx_t* bus_ctx = NULL;
@@ -126,10 +129,12 @@ static bool network_interface_bus_lookup(const char* if_path, amxc_var_t* out) {
 exit:
     free(path_root);
     amxd_path_clean(&path);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool network_ip_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* if_name = NULL;
     amxc_var_t* res = NULL;
@@ -155,10 +160,12 @@ static bool network_ip_interface_lookup(const char* if_path, amxc_var_t* interfa
     rv = true;
 exit:
     amxc_var_clean(&get);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool network_logical_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* ip_if_path = NULL;
     amxc_var_t* res = NULL;
@@ -186,10 +193,12 @@ static bool network_logical_interface_lookup(const char* if_path, amxc_var_t* in
     rv = network_ip_interface_lookup(ip_if_path, interface);
 exit:
     amxc_var_clean(&get);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool network_interface_lookup(const char* if_path, amxc_var_t* interface) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxc_string_t ip_if_path;
     amxc_string_init(&ip_if_path, 0);
@@ -204,10 +213,12 @@ static bool network_interface_lookup(const char* if_path, amxc_var_t* interface)
         syslog_try_delayed_device_reconnect();
     }
     amxc_string_clean(&ip_if_path);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool add_source_network_endpoint(amxd_object_t* network, const char* src_id, amxc_var_t* endpoints) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* interface_path = GET_CHAR(amxd_object_get_param_value(network, "Interface"), NULL);
     const char* protocol = GET_CHAR(amxd_object_get_param_value(network, "Protocol"), NULL);
@@ -232,10 +243,12 @@ static bool add_source_network_endpoint(amxd_object_t* network, const char* src_
     rv = true;
 exit:
     amxc_var_clean(&interface);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_source_parse_instance_endpoints(amxd_object_t* src_inst, const char* src_id, amxc_var_t* endpoints) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     bool kernel = amxd_object_get_bool(src_inst, "KernelMessages", NULL);
     bool system = amxd_object_get_bool(src_inst, "SystemMessages", NULL);
@@ -254,10 +267,12 @@ static bool syslog_config_source_parse_instance_endpoints(amxd_object_t* src_ins
         add_source_network_endpoint(network, src_id, endpoints);
     }
 exit:
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 static bool syslog_config_source_parse_instance(amxd_object_t* src_inst, amxc_var_t* config_sources) {
+    SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* id = NULL;
     const char* severity = NULL;
@@ -287,12 +302,17 @@ static bool syslog_config_source_parse_instance(amxd_object_t* src_inst, amxc_va
     rv = true;
 exit:
     amxc_var_clean(&source);
+    SAH_TRACEZ_OUT(ME);
     return rv;
 }
 
 bool syslog_config_source_parse(amxc_var_t* config) {
+    SAH_TRACEZ_IN(ME);
+    bool res = false;
     amxc_var_t* sources = amxc_var_add_new_key(config, "sources");
     amxc_var_set_type(sources, AMXC_VAR_ID_HTABLE);
 
-    return syslog_config_parse_instances("Source", syslog_config_source_parse_instance, sources);
+    res = syslog_config_parse_instances("Source", syslog_config_source_parse_instance, sources);
+    SAH_TRACEZ_OUT(ME);
+    return res;
 }
