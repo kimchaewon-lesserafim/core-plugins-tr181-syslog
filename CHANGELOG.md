@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.2 - 2024-03-12(09:19:24 +0000)
+
+### Fixes
+
+- [TR181-Syslog] log syslog to a dedicated destination
+
 ## Release v1.1.1 - 2024-03-11(12:59:57 +0000)
 
 ### Fixes
