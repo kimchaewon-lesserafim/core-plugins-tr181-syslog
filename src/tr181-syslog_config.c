@@ -156,3 +156,6 @@ bool syslog_config_parse_dm(amxc_var_t* config) {
     return rv;
 }
 
+void syslog_config_clean(void) {
+    syslog_config_source_clean();
+}

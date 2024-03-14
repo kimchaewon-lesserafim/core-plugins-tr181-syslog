@@ -188,3 +188,7 @@ void test_wait_for_file_line(const char* file_path, const char* expected_text, i
     }
     fail_msg("file: %s doesn't contain %s", file_path, expected_text);
 }
+
+void test_trigger_wait_done(void* data) {
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", data);
+}

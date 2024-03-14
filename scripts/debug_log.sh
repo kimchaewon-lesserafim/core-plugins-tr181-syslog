@@ -10,16 +10,17 @@ fi
 
 . $LIBDEBUG
 
+find_log_messages_in_dir() {
+    if [ -d "$1" ]; then
+        find "$1" -type f -maxdepth 1 -name "messages*"
+    fi
+}
+
 find_log_files() {
-    if [ -d "/var/log" ]; then
-        find "/var/log" -type f
-    fi
-    if [ -d "/data/log" ]; then
-        find "/data/log" -type f
-    fi
-    if [ -d "/ext" ]; then
-        find "/ext" -type f -maxdepth 1 -name "messages*"
-    fi
+    for log_dir in /var/log /data/log /ext
+    do
+        find_log_messages_in_dir "${log_dir}"
+    done
 }
 
 dump_dmesg()

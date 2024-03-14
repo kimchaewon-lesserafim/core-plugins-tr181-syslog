@@ -207,7 +207,7 @@ void test_syslogng_can_filter_messages(UNUSED void** state) {
     config_add_template(&config, "test_template", "\"TEST_OUT ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
     config_add_destination_file(&config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter");
 
-    config_add_filter(&config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^Hello");
+    config_add_filter(&config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
     test_action = config_add_action(&config, "test_do", true, "test_file_in", "test_file_out", "test_filter");
     config_add_action_source(test_action, "test_network_in");
 
@@ -216,11 +216,12 @@ void test_syslogng_can_filter_messages(UNUSED void** state) {
 
 
     // WHEN: when multiple messages are logged
-    test_append_str_to_file("<13>Feb 12 13:14:15 prplOS: Hello world!", TEST_FILE_IN "_filter"); //user notice
-    test_append_str_to_file("<15>Feb 12 13:14:16 prplOS: Hello world!", TEST_FILE_IN "_filter"); //user debug
-    test_append_str_to_file("<13>Feb 12 13:14:17 prplOS: Hiya world!", TEST_FILE_IN "_filter");  //user notice + pattern mismatch
-    test_append_str_to_file("<21>Feb 12 13:14:18 prplOS: Hello world!", TEST_FILE_IN "_filter"); //mail notice
-    test_append_str_to_file("<11>Feb 12 13:14:19 prplOS: Hello world!", TEST_FILE_IN "_filter"); //user error
+    test_append_str_to_file("<13>Feb 12 13:14:15 prplOS myprogram: Hello world!", TEST_FILE_IN "_filter");    //user notice
+    test_append_str_to_file("<15>Feb 12 13:14:16 prplOS myprogram: Hello world!", TEST_FILE_IN "_filter");    //user debug
+    test_append_str_to_file("<13>Feb 12 13:14:17 prplOS myprogram: Hiya world!", TEST_FILE_IN "_filter");     //user notice + pattern mismatch
+    test_append_str_to_file("<21>Feb 12 13:14:18 prplOS myprogram: Hello world!", TEST_FILE_IN "_filter");    //mail notice
+    test_append_str_to_file("<13>Feb 12 13:14:19 prplOS otherprogram: Hello world!", TEST_FILE_IN "_filter"); //user notice + wrong program
+    test_append_str_to_file("<11>Feb 12 13:14:19 prplOS myprogram: Hello world!", TEST_FILE_IN "_filter");    //user error
 
 
     // THEN: the output file should (only) contain our unfiltered logs

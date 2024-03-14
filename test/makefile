@@ -26,6 +26,7 @@ coverage: $(COVERDIR)/$(COVERREPORT)/
 	@cd $(COVERDIR) && for i in $$(find . -name "*.h.gcov"); do rm $$i > /dev/null; done
 	cd $(COVERDIR) && gcovr -k -p -r ../../.. -s -g --html --html-details -o ./$(COVERREPORT)/index.html
 	cd $(COVERDIR) && gcovr -k -p -r ../../.. -s -g | tee ./$(COVERREPORT)/gcovr_summary.txt
+	@echo "html: file://$(abspath $(COVERDIR)/$(COVERREPORT)/index.html)"
 
 .PHONY: run clean coverage
 

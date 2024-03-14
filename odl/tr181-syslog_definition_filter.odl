@@ -81,7 +81,7 @@
              *
              * @version V1.0
              */
-            %persistent string SeverityLevel {
+            %persistent string Severity {
                 default "All";
                 on action validate call check_enum [
                     "Emergency",    /** Indicates that the system is unusable */
@@ -132,6 +132,9 @@
              * Regular expression pattern designed to match a syslog message that must be logged.
              *
              * The format is implementation specific.
+             *
+             * expected implementation specific format to match pattern against:
+             * - syslog-ng: "${PROGRAM}: ${MESSAGE}"
              *
              * @version V1.0
              */

@@ -133,6 +133,28 @@ void test_syslog_basic_config_can_be_made(UNUSED void** state) {
     test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
 }
 
+void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic.odl");
+    amxut_bus_handle_events();
+
+    test_mod_dummy_expect_config_update();
+    amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "Device.Logical.Interface.2");
+    amxut_bus_handle_events();
+    test_mod_dummy_config_equals("../odl/test_basic_lan.json", "basic");
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_expect_config_update();
+    amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "");
+    amxut_bus_handle_events();
+    test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic");
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+}
+
 void test_syslog_basic_filtered_config_can_be_made(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
     amxut_dm_load_odl("../odl/test_filter.odl");
@@ -153,14 +175,13 @@ void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
     assert_true(syslog_controller_is_running());
     test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic_without_network");
 
-    // Load Device.IP.Interface. & Device.Logical.Interface. somewhere after start to simulate boot order
+    // Load NetModel.Intf. somewhere after start to simulate boot order availability
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
     amxut_dm_load_odl("../odl/test_ip.odl");
+    test_mod_dummy_expect_config_update();
+    test_trigger_wait_done(NULL);
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
     amxut_bus_handle_events();
-
-    test_mod_dummy_expect_config_update();
-    amxut_timer_go_to_future_ms(6000);
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());

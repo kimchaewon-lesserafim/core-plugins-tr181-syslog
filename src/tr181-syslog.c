@@ -74,6 +74,8 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
+#include <netmodel/client.h>
+
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_dm.h"
@@ -89,7 +91,7 @@ typedef struct {
 typedef struct {
     amxm_module_t* mod;
     syslog_statuses_t status;
-    amxp_timer_t* device_reconnect_timer;
+    bool network_available;
 } syslog_t;
 static syslog_t syslog = {.mod = NULL, .status = {.updated = true, .controller = NULL}};
 
@@ -102,46 +104,6 @@ syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj) {
     };
     SAH_TRACEZ_OUT(ME);
     return ref;
-}
-
-void syslog_try_delayed_device_reconnect(void) {
-    SAH_TRACEZ_IN(ME);
-    amxp_timer_start(syslog.device_reconnect_timer, 5000);
-    SAH_TRACEZ_OUT(ME);
-}
-
-static bool syslog_can_access_dm_device_network_interfaces(void) {
-    SAH_TRACEZ_IN(ME);
-    bool rv = false;
-    amxb_bus_ctx_t* device_ctx = amxb_be_who_has("Device.");
-    amxc_var_t get;
-    amxc_var_init(&get);
-
-    when_null_trace(device_ctx, exit, INFO, "Device. is not reachable yet");
-
-    when_failed_trace(amxb_get(device_ctx, "Device.IP.Interface.", 1, &get, 1), exit,
-                      INFO, "Device.IP.Interface. not available yet");
-    when_true(amxc_var_type_of(&get) == AMXC_VAR_ID_NULL, exit);
-
-    when_failed_trace(amxb_get(device_ctx, "Device.Logical.Interface.", 1, &get, 1), exit,
-                      INFO, "Device.Logical.Interface. not available yet");
-    when_true(amxc_var_type_of(&get) == AMXC_VAR_ID_NULL, exit);
-
-    rv = true;
-exit:
-    amxc_var_clean(&get);
-    SAH_TRACEZ_OUT(ME);
-    return rv;
-}
-
-static void syslog_try_to_reconnect_device(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
-    SAH_TRACEZ_IN(ME);
-    if(!syslog_can_access_dm_device_network_interfaces()) {
-        syslog_try_delayed_device_reconnect();
-    } else {
-        syslog_update();
-    }
-    SAH_TRACEZ_OUT(ME);
 }
 
 static void syslog_status_update(void) {
@@ -162,8 +124,6 @@ void syslog_update(void) {
     bool enable = syslog_dm_get_enable();
     amxc_var_t config;
     amxc_var_init(&config);
-
-    amxp_timer_stop(syslog.device_reconnect_timer);
 
     syslog.status.dm_valid = syslog_config_parse_dm(&config);
     if(!syslog.status.dm_valid) {
@@ -203,17 +163,37 @@ static int syslog_set_controller_status(UNUSED const char* const function_name,
     return 0;
 }
 
+bool syslog_network_is_available(void) {
+    return syslog.network_available;
+}
+
+static void syslog_network_turned_available(UNUSED const char* const event_name,
+                                            UNUSED const amxc_var_t* const event_data,
+                                            UNUSED void* const priv) {
+    if(!syslog.network_available) {
+        SAH_TRACEZ_INFO(ME, "network available");
+        netmodel_initialize();
+    }
+    syslog.network_available = true;
+
+    syslog_update();
+}
+
+static void syslog_network_async_wait_till_available(void) {
+    amxp_slot_connect(NULL, "wait:done", NULL, syslog_network_turned_available, NULL);
+    amxb_wait_for_object("NetModel.Intf.");
+}
+
 int syslog_init(void) {
     SAH_TRACEZ_IN(ME);
     int rv = -1;
-
-    rv = amxp_timer_new(&syslog.device_reconnect_timer, syslog_try_to_reconnect_device, NULL);
-    when_failed_trace(rv, exit, ERROR, "failed to init Device. DM reconnection timer");
 
     rv = amxm_module_register(&syslog.mod, NULL, "tr181");
     when_failed_trace(rv, exit, ERROR, "failed to register syslog as module");
     amxm_module_add_function(syslog.mod, "controller-status", syslog_set_controller_status);
     when_failed_trace(rv, exit, ERROR, "failed to add set controller status syslog function");
+
+    syslog_network_async_wait_till_available();
 exit:
     SAH_TRACEZ_OUT(ME);
     return rv;
@@ -226,7 +206,12 @@ int syslog_teardown(void) {
     rv = amxm_module_deregister(&syslog.mod);
     when_failed_trace(rv, exit, ERROR, "failed to deregister syslog as module");
 
-    amxp_timer_delete(&syslog.device_reconnect_timer);
+    syslog_config_clean();
+
+    if(syslog.network_available) {
+        netmodel_cleanup();
+    }
+    syslog.network_available = false;
 exit:
     SAH_TRACEZ_OUT(ME);
     return rv;

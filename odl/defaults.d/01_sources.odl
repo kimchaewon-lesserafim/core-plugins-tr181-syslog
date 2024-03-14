@@ -1,0 +1,23 @@
+%populate {
+    object 'Syslog' {
+        object 'Source' {
+            instance add(1, 'system', 'Alias' = "system") {
+                parameter 'SystemMessages' = true;
+            }
+            instance add(2, 'kernel', 'Alias' = "kernel") {
+                parameter 'KernelMessages' = true;
+                parameter 'FacilityLevel' = "Kern";
+            }
+            instance add(3, 'localhost', 'Alias' = "localhost") {
+                object 'Network' {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "Device.IP.Interface.1";
+                    parameter 'Protocol' = "UDP";
+                    parameter 'Port' = 514;
+                }
+            }
+            instance add(4, 'syslog', 'Alias' = "syslog") {
+            }
+        }
+    }
+}

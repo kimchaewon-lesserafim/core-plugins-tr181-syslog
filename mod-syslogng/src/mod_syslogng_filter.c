@@ -134,7 +134,7 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
                                      "\n"
                                      "\tand\n") > 0, exit, ERROR, "");
         }
-        when_false_trace(fprintf(fp, "\tmatch(\"%s\" value(\"MESSAGE\"))", pattern) > 0, exit, ERROR, "");
+        when_false_trace(fprintf(fp, "\tmatch(\"%s\" template(\"${PROGRAM}: ${MESSAGE}\") flags(disable-jit))", pattern) > 0, exit, ERROR, "");
         has_rules = true;
     }
 

@@ -80,6 +80,8 @@ typedef struct syslog_config_instances_s {
 bool syslog_config_parse_dm(amxc_var_t* config);
 bool syslog_config_parse_instances(const char* path, syslog_config_parse_instance_t parse, amxc_var_t* config);
 
+void syslog_config_clean(void);
+
 #ifdef __cplusplus
 }
 #endif

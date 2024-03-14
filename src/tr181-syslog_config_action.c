@@ -100,7 +100,7 @@ static const char* syslog_config_lookup_ref_id(const char* ref) {
     SAH_TRACEZ_IN(ME);
     const char* id = "";
     const amxc_var_t* id_var = NULL;
-    amxd_object_t* obj = amxd_dm_findf(syslog_get_dm(), "%s", syslog_config_ref_clip_prefix(ref));
+    amxd_object_t* obj = amxd_dm_findf(syslog_get_dm(), "%s.", syslog_config_ref_clip_prefix(ref));
     when_null(obj, exit);
     id_var = amxd_object_get_param_value(obj, "Alias");
     when_null(id_var, exit);

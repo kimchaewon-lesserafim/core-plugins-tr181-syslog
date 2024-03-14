@@ -78,27 +78,30 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
+#include <netmodel/common_api.h>
+
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_config_source.h"
 
-typedef enum {
-    SOURCE_TYPE_LOCAL,
-    SOURCE_TYPE_REMOTE,
-    SOURCE_TYPE_SYSTEM,
-    SOURCE_TYPE_KERNEL,
-} syslog_config_source_type_t;
-
 typedef struct {
-    amxc_var_t params;
-    const char* id;
-    syslog_config_source_type_t type;
-    const char* type_id;
-} syslog_config_source_t;
-syslog_config_source_t syslog_config_source_init;
+    char* path;
+    amxc_var_t var;
+    netmodel_query_t* query;
+} syslog_config_source_network_interface_t;
 
 #define HAS_PREFIX(str, prefix) (strncmp(str, prefix, strlen(prefix)) == 0)
+
+static bool streq(const char* a, const char* b) {
+    if(a == b) {
+        return true;
+    }
+    if((a == NULL) || (b == NULL)) {
+        return false;
+    }
+    return strcmp(a, b) == 0;
+}
 
 static amxc_var_t* add_source_endpoint(const char* type, amxc_var_t* endpoints) {
     SAH_TRACEZ_IN(ME);
@@ -109,140 +112,123 @@ static amxc_var_t* add_source_endpoint(const char* type, amxc_var_t* endpoints) 
     return endpoint;
 }
 
-static bool network_interface_bus_lookup(const char* if_path, amxc_var_t* out) {
+static void syslog_config_source_network_interface_query(UNUSED const char* sig_name, const amxc_var_t* data, void* priv) {
     SAH_TRACEZ_IN(ME);
-    bool rv = false;
-    int res = 0;
-    amxb_bus_ctx_t* bus_ctx = NULL;
-    char* path_root = NULL;
-    amxd_path_t path;
-    amxd_path_init(&path, if_path);
-    path_root = amxd_path_get_first(&path, false);
+    syslog_config_source_network_interface_t* interface = priv;
+    amxc_var_t* if_var = NULL;
+    when_null(interface, exit);
 
-    bus_ctx = amxb_be_who_has(path_root);
-    when_null_trace(bus_ctx, exit, WARNING, "bus ctx not available yet of %s", path_root);
-
-    res = amxb_get(bus_ctx, if_path, 5, out, 5);
-    when_failed_trace(res, exit, ERROR, "Failed to acquire network interface: %s", if_path);
-
-    rv = true;
-exit:
-    free(path_root);
-    amxd_path_clean(&path);
-    SAH_TRACEZ_OUT(ME);
-    return rv;
-}
-
-static bool network_ip_interface_lookup(const char* if_path, amxc_var_t* interface) {
-    SAH_TRACEZ_IN(ME);
-    bool rv = false;
-    const char* if_name = NULL;
-    amxc_var_t* res = NULL;
-    amxc_var_t get;
-
-    amxc_var_init(&get);
-
-    when_false(network_interface_bus_lookup(if_path, &get), exit);
-
-    res = amxc_var_get_first(&get);
-    when_null(res, exit);
-
-    amxc_var_for_each(object, res) {
-        const char* key = amxc_var_key(object);
-        if(strcmp(key, if_path) == 0) {
-            if_name = GET_CHAR(object, "Name");
+    if_var = &(interface->var);
+    amxc_var_for_each_reverse(ip, data) {
+        const char* if_name = GET_CHAR(ip, "NetDevName");
+        if(if_name == NULL) {
             continue;
         }
+        amxc_var_set_type(if_var, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, if_var, "name", if_name);
     }
-    when_str_empty_trace(if_name, exit, ERROR, "interface %s has no Name", if_path);
-    amxc_var_add_key(cstring_t, interface, "name", if_name);
-
-    rv = true;
 exit:
-    amxc_var_clean(&get);
     SAH_TRACEZ_OUT(ME);
-    return rv;
+    return;
 }
 
-static bool network_logical_interface_lookup(const char* if_path, amxc_var_t* interface) {
+static void syslog_config_source_network_interface_renew(syslog_config_source_network_interface_t** interface_ptr, const char* interface_path) {
     SAH_TRACEZ_IN(ME);
-    bool rv = false;
-    const char* ip_if_path = NULL;
-    amxc_var_t* res = NULL;
-    amxc_var_t get;
+    syslog_config_source_network_interface_t* interface = NULL;
+    when_null_trace(interface_ptr, exit, ERROR, "no interface ref");
+    interface = *interface_ptr;
 
-    amxc_var_init(&get);
-
-    when_false(network_interface_bus_lookup(if_path, &get), exit);
-
-    res = amxc_var_get_first(&get);
-    when_null(res, exit);
-
-    amxc_var_for_each(object, res) {
-        const char* key = amxc_var_key(object);
-        if(strcmp(key, if_path) == 0) {
-            ip_if_path = GET_CHAR(object, "LowerLayers");
-            if(!EMPTY_STRING(ip_if_path)) {
-                break;
-            }
-        }
-    }
-
-    when_str_empty_trace(ip_if_path, exit, ERROR, "Failed to lookup logical interface %s", if_path);
-
-    rv = network_ip_interface_lookup(ip_if_path, interface);
-exit:
-    amxc_var_clean(&get);
-    SAH_TRACEZ_OUT(ME);
-    return rv;
-}
-
-static bool network_interface_lookup(const char* if_path, amxc_var_t* interface) {
-    SAH_TRACEZ_IN(ME);
-    bool rv = false;
-    amxc_string_t ip_if_path;
-    amxc_string_init(&ip_if_path, 0);
-
-    if(HAS_PREFIX(if_path, "Device.Logical.") || HAS_PREFIX(if_path, "Logical.")) {
-        rv = network_logical_interface_lookup(if_path, interface);
+    if(interface != NULL) {
+        when_true(streq(interface->path, interface_path), exit);
+        free(interface->path);
+        netmodel_closeQuery(interface->query);
+        interface->query = NULL;
     } else {
-        rv = network_ip_interface_lookup(if_path, interface);
-    }
+        interface = *interface_ptr = calloc(1, sizeof(syslog_config_source_network_interface_t));
+        when_null_trace(interface, exit, ERROR, "Failed to allocate source network interface struct");
 
-    if(!rv) {
-        syslog_try_delayed_device_reconnect();
+        amxc_var_init(&(interface->var));
+        SAH_TRACEZ_INFO(ME, "start listening for netmodel interface: %s", interface_path);
     }
-    amxc_string_clean(&ip_if_path);
+    interface->path = strdup(interface_path);
+    interface->query = netmodel_openQuery_getAddrs(interface_path, "tr181-syslog", "ipv4 || ipv6", "down", syslog_config_source_network_interface_query, interface);
+exit:
     SAH_TRACEZ_OUT(ME);
-    return rv;
+    return;
+}
+
+static void syslog_config_source_network_interface_delete(syslog_config_source_network_interface_t** interface_ptr) {
+    SAH_TRACEZ_IN(ME);
+    syslog_config_source_network_interface_t* interface = NULL;
+    when_null(interface_ptr, exit);
+    interface = *interface_ptr;
+    *interface_ptr = NULL;
+    when_null(interface, exit);
+
+    free(interface->path);
+    netmodel_closeQuery(interface->query);
+    amxc_var_clean(&(interface->var));
+
+    free(interface);
+exit:
+    SAH_TRACEZ_OUT(ME);
+    return;
+}
+
+static amxc_var_t* syslog_config_source_network_interface_var(syslog_config_source_network_interface_t* interface) {
+    amxc_var_t* var = NULL;
+    when_null(interface, exit);
+    when_true(amxc_var_is_null(&(interface->var)), exit)
+    var = &(interface->var);
+exit:
+    return var;
+}
+
+static amxc_var_t* network_lookup_interface(amxd_object_t* network, const char* src_id) {
+    const char* interface_path = GET_CHAR(amxd_object_get_param_value(network, "Interface"), NULL);
+
+    if(EMPTY_STRING(interface_path)) {
+        SAH_TRACEZ_WARNING(ME, "source %s network missing interface", src_id);
+        syslog_config_source_network_interface_delete((syslog_config_source_network_interface_t**) &network->priv);
+        goto exit;
+    }
+    syslog_config_source_network_interface_renew((syslog_config_source_network_interface_t**) &network->priv, interface_path);
+exit:
+    return syslog_config_source_network_interface_var((syslog_config_source_network_interface_t*) network->priv);
+}
+
+amxd_status_t _syslog_source_network_cleanup(amxd_object_t* object,
+                                             UNUSED amxd_param_t* param,
+                                             UNUSED amxd_action_t reason,
+                                             UNUSED const amxc_var_t* const args,
+                                             UNUSED amxc_var_t* const retval,
+                                             UNUSED void* priv) {
+    SAH_TRACEZ_IN(ME);
+    syslog_config_source_network_interface_delete(object->priv);
+    SAH_TRACEZ_OUT(ME);
+    return amxd_status_ok;
 }
 
 static bool add_source_network_endpoint(amxd_object_t* network, const char* src_id, amxc_var_t* endpoints) {
     SAH_TRACEZ_IN(ME);
     bool rv = false;
-    const char* interface_path = GET_CHAR(amxd_object_get_param_value(network, "Interface"), NULL);
     const char* protocol = GET_CHAR(amxd_object_get_param_value(network, "Protocol"), NULL);
     uint16_t port = amxd_object_get_uint16_t(network, "Port", NULL);
     amxc_var_t* endpoint = NULL;
-    amxc_var_t interface;
-    amxc_var_init(&interface);
-    amxc_var_set_type(&interface, AMXC_VAR_ID_HTABLE);
+    amxc_var_t* interface = network_lookup_interface(network, src_id);
 
-    when_str_empty_trace(interface_path, exit, ERROR, "source %s network missing interface", src_id);
-    when_str_empty_trace(protocol, exit, ERROR, "source %s network missing protocol", src_id);
-
-    when_false_trace(network_interface_lookup(interface_path, &interface), exit,
-                     WARNING, "failed to parse interface %s", interface_path);
+    when_null(interface, exit);
+    when_str_empty_trace(protocol, exit, WARNING, "source %s network missing protocol", src_id);
+    when_false_trace(port > 0, exit, WARNING, "source %s network missing port", src_id);
 
     endpoint = add_source_endpoint("network", endpoints);
     amxc_var_add_key(bool, endpoint, "type", "network");
-    amxc_var_set_key(endpoint, "interface", &interface, AMXC_VAR_FLAG_COPY);
+    amxc_var_set_key(endpoint, "interface", interface, AMXC_VAR_FLAG_COPY);
     amxc_var_add_key(uint16_t, endpoint, "port", port);
     amxc_var_add_key(cstring_t, endpoint, "protocol", protocol);
 
     rv = true;
 exit:
-    amxc_var_clean(&interface);
     SAH_TRACEZ_OUT(ME);
     return rv;
 }
@@ -263,7 +249,7 @@ static bool syslog_config_source_parse_instance_endpoints(amxd_object_t* src_ins
     if(system) {
         add_source_endpoint("system", endpoints);
     }
-    if(amxd_object_get_bool(network, "Enable", NULL)) {
+    if(syslog_network_is_available() && amxd_object_get_bool(network, "Enable", NULL)) {
         add_source_network_endpoint(network, src_id, endpoints);
     }
 exit:
@@ -315,4 +301,13 @@ bool syslog_config_source_parse(amxc_var_t* config) {
     res = syslog_config_parse_instances("Source", syslog_config_source_parse_instance, sources);
     SAH_TRACEZ_OUT(ME);
     return res;
+}
+
+void syslog_config_source_clean(void) {
+    amxd_object_t* sources = amxd_dm_findf(syslog_get_dm(), "Syslog.Source.");
+    amxd_object_for_each(instance, it, sources) {
+        amxd_object_t* source = amxc_container_of(it, amxd_object_t, it);
+        amxd_object_t* network = amxd_object_get(source, "Network");
+        syslog_config_source_network_interface_delete((syslog_config_source_network_interface_t**) &network->priv);
+    }
 }

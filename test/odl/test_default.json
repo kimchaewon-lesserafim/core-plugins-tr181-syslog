@@ -8,13 +8,77 @@
     "actions": {
         "messages": {
             "destinations": [
-                "action_1_file"
+                "action_6_file"
             ],
             "template": "default_template",
             "sources": [
                 "system",
                 "kernel",
                 "localhost"
+            ],
+            "structured": false
+        },
+        "wifi": {
+            "destinations": [
+                "action_2_file"
+            ],
+            "template": "default_template",
+            "sources": [
+                "system",
+                "kernel"
+            ],
+            "structured": false,
+            "filters": [
+                "wifi"
+            ]
+        },
+        "dhcp": {
+            "destinations": [
+                "action_4_file"
+            ],
+            "template": "default_template",
+            "sources": [
+                "system"
+            ],
+            "structured": false,
+            "filters": [
+                "dhcp"
+            ]
+        },
+        "firewall": {
+            "destinations": [
+                "action_3_file"
+            ],
+            "template": "default_template",
+            "sources": [
+                "system",
+                "kernel"
+            ],
+            "structured": false,
+            "filters": [
+                "firewall"
+            ]
+        },
+        "lcm": {
+            "destinations": [
+                "action_5_file"
+            ],
+            "template": "default_template",
+            "sources": [
+                "system"
+            ],
+            "structured": false,
+            "filters": [
+                "lcm"
+            ]
+        },
+        "syslog": {
+            "destinations": [
+                "action_1_file"
+            ],
+            "template": "default_template",
+            "sources": [
+                "syslog"
             ],
             "structured": false
         }
@@ -25,9 +89,34 @@
         "recv-timezone": "+00:00"
     },
     "destinations": {
-        "action_1_file": {
+        "action_3_file": {
+            "type": "file",
+            "filepath": "file:///data/log/messages_firewall",
+            "template": "default_template"
+        },
+        "action_6_file": {
             "type": "file",
             "filepath": "file:///data/log/messages",
+            "template": "default_template"
+        },
+        "action_2_file": {
+            "type": "file",
+            "filepath": "file:///data/log/messages_wifi",
+            "template": "default_template"
+        },
+        "action_5_file": {
+            "type": "file",
+            "filepath": "file:///data/log/messages_lcm.log",
+            "template": "default_template"
+        },
+        "action_1_file": {
+            "type": "file",
+            "filepath": "file:///data/log/messages_syslog",
+            "template": "default_template"
+        },
+        "action_4_file": {
+            "type": "file",
+            "filepath": "file:///data/log/messages_dhcp",
             "template": "default_template"
         }
     },
@@ -63,9 +152,43 @@
                 }
             ],
             "severity": "All"
+        },
+        "syslog": {
+            "facility": "All",
+            "endpoints": [
+
+            ],
+            "severity": "All"
         }
     },
     "filters": {
-
+        "wifi": {
+            "facility": "All",
+            "severity_cmp_act": "Log",
+            "severity_cmp": "EqualOrHigher",
+            "pattern": "^((wld|wlan(-manager)?|(gmap-mod-)?ssw|csm): |kernel: .*wlan)",
+            "severity": "All"
+        },
+        "dhcp": {
+            "facility": "All",
+            "severity_cmp_act": "Log",
+            "severity_cmp": "EqualOrHigher",
+            "pattern": "^(o|tr181-|dnsmasq-)?dhcp",
+            "severity": "All"
+        },
+        "firewall": {
+            "facility": "All",
+            "severity_cmp_act": "Log",
+            "severity_cmp": "EqualOrHigher",
+            "pattern": "^(tr181-firewall: |kernel: \\\\[ *[0-9]+(\\\\.[0-9]+)?\\\\] \\\\[Firewall\\\\]  \\\\[)",
+            "severity": "All"
+        },
+        "lcm": {
+            "facility": "All",
+            "severity_cmp_act": "Log",
+            "severity_cmp": "EqualOrHigher",
+            "pattern": "[^a-zA-Z](lcm,cthulhu,timingila)[^a-zA-Z]",
+            "severity": "All"
+        }
     }
 }

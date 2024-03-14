@@ -73,6 +73,15 @@ extern "C"
 
 bool syslog_config_source_parse(amxc_var_t* config);
 
+amxd_status_t _syslog_source_network_cleanup(amxd_object_t* object,
+                                             amxd_param_t* param,
+                                             amxd_action_t reason,
+                                             const amxc_var_t* const args,
+                                             amxc_var_t* const retval,
+                                             void* priv);
+
+void syslog_config_source_clean(void);
+
 #ifdef __cplusplus
 }
 #endif

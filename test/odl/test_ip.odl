@@ -35,6 +35,11 @@
                 %persistent string Status = "Up";
             }
         }
+        %persistent object NetModel {
+            %persistent object Intf[] {
+                %unique %key string Alias;
+            }
+        }
     }
 }
 %populate {

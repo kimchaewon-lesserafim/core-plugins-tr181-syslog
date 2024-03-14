@@ -127,8 +127,8 @@ void test_mod_dummy_teardown(void) {
     test_mod_dummy.expecting = false;
 }
 
-void test_mod_dummy_expect_config_update(void) {
-    expect_function_call(test_mod_dummy_config_updated);
+void _test_mod_dummy_expect_config_update(amxut_dm_origin_t origin) {
+    _expect_function_call("test_mod_dummy_config_updated", origin.file, origin.line, 1);
 }
 
 static void test_amxc_var_to_json_file(amxc_var_t* var, const char* fname) {

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -85,5 +85,7 @@ void test_write_to_file(const char* file_path, const char* text);
 void test_check_file_last_line(const char* file_path, const char* expected_text,
                                int skip_characters);
 void test_wait_for_file_line(const char* file_path, const char* expected_text, int timeout);
+
+void test_trigger_wait_done(void* data);
 
 #endif

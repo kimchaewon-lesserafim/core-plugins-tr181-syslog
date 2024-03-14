@@ -1,0 +1,20 @@
+%populate {
+    object 'Syslog' {
+        object 'Filter' {
+            instance add(0, 'wifi', 'Alias' = "wifi") {
+                parameter 'PatternMatch' = "^((wld|wlan(-manager)?|(gmap-mod-)?ssw|csm): |kernel: .*wlan)";
+            }
+        }
+        object 'Action' {
+            instance add(0, 'wifi', 'Alias' = "wifi") {
+                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"],Syslog.Source.[Alias == \"kernel\"]";
+                parameter 'FilterRef' = "Syslog.Filter.[Alias == \"wifi\"]";
+                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file://${log-dir}/messages_wifi";
+                }
+            }
+        }
+    }
+}

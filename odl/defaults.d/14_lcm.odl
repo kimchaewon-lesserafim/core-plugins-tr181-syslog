@@ -1,0 +1,20 @@
+%populate {
+    object 'Syslog' {
+        object 'Filter' {
+            instance add(0, 'lcm', 'Alias' = "lcm") {
+                parameter 'PatternMatch' = "[^a-zA-Z](lcm,cthulhu,timingila)[^a-zA-Z]";
+            }
+        }
+        object 'Action' {
+            instance add(0, 'lcm', 'Alias' = "lcm") {
+                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"]";
+                parameter 'FilterRef' = "Syslog.Filter.[Alias == \"lcm\"]";
+                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file://${log-dir}/messages_lcm.log";
+                }
+            }
+        }
+    }
+}

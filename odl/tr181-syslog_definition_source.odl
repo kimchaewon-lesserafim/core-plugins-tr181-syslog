@@ -104,6 +104,7 @@
             * @version V1.0
             */
             %persistent object Network {
+                on action destroy call syslog_source_network_cleanup;
                 /**
                 * Enables or disables the functionality to receive syslog information on a network socket.
                 *
@@ -128,7 +129,7 @@
                 %persistent string Interface {
                     default "";
                     on action validate call check_maximum_length 256;
-                    on action validate call matches_regexp "^((Device\.)?(IP|Logical)\.Interface\.[^.]+\.|)$";
+                    on action validate call matches_regexp "^((Device\.)?(IP|Logical)\.Interface\.[^.]+|)$";
                 }
 
                 /**

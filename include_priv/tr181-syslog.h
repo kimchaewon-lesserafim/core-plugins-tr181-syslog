@@ -124,7 +124,8 @@ int syslog_init(void);
 int syslog_teardown(void);
 
 syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj);
-void syslog_try_delayed_device_reconnect(void);
+
+bool syslog_network_is_available(void);
 
 #ifdef __cplusplus
 }

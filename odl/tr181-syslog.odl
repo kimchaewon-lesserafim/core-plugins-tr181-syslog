@@ -23,16 +23,16 @@
     sahtrace = {
         type = "file",
         level = "${default_log_level}",
-        file = "${log-dir}/syslog",
+        file = "${log-dir}/messages_syslog",
         time-type = "sys-date",
         time-format = "%Y %b %e %H:%M:%S", // "2024 Mar  1 14:12:46"
         time-local = false
     };
 
     trace-zones = {
-        "syslog" = "${default_log_level}",
-        "syslogng" = "${default_log_level}",
-        "subproc" = "${default_log_level}"
+        "syslog" = "${default_trace_zone_level}",
+        "syslogng" = "${default_trace_zone_level}",
+        "subproc" = "${default_trace_zone_level}"
     };
 }
 

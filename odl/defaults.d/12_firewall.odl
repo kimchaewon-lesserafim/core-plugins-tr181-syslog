@@ -1,0 +1,20 @@
+%populate {
+    object 'Syslog' {
+        object 'Filter' {
+            instance add(0, 'firewall', 'Alias' = "firewall") {
+                parameter 'PatternMatch' = "^(tr181-firewall: |kernel: \\\\[ *[0-9]+(\\\\.[0-9]+)?\\\\] \\\\[Firewall\\\\]  \\\\[)";
+            }
+        }
+        object 'Action' {
+            instance add(0, 'firewall', 'Alias' = "firewall") {
+                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"],Syslog.Source.[Alias == \"kernel\"]";
+                parameter 'FilterRef' = "Syslog.Filter.[Alias == \"firewall\"]";
+                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file://${log-dir}/messages_firewall";
+                }
+            }
+        }
+    }
+}

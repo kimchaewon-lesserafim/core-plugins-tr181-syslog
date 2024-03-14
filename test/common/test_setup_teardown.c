@@ -83,12 +83,14 @@
 #include "../mocks/mock.h"
 #include "test_defines.h"
 #include "test_setup_teardown.h"
+#include "test_utils.h"
 #include "test_mod_dummy.h"
 
 #include "tr181-syslog.h"
 #include "tr181-syslog_dm.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
+#include "tr181-syslog_config_source.h"
 #include "tr181-syslog_controller.h"
 
 static test_setup_teardown_t test_default_state = {
@@ -104,14 +106,16 @@ int test_setup(void** state) {
     test_state = *state;
 
     amxut_bus_setup(NULL);
-    sahTraceSetLevel(TRACE_LEVEL_CALLSTACK);
-    sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "syslog");
-    sahTraceAddZone(TRACE_LEVEL_CALLSTACK, "mod-dummy");
+    sahTraceSetLevel(TRACE_LEVEL_INFO);
+    sahTraceAddZone(TRACE_LEVEL_INFO, "syslog");
+    sahTraceAddZone(TRACE_LEVEL_INFO, "mod-dummy");
 
     amxut_resolve_function("syslog_changed", _syslog_changed);
     amxut_resolve_function("syslog_update_config", _syslog_update_config);
     amxut_resolve_function("syslog_app_start", _syslog_app_start);
     amxut_resolve_function("syslog_app_stop", _syslog_app_stop);
+    amxut_resolve_function("syslog_source_network_cleanup", _syslog_source_network_cleanup);
+    amxut_resolve_function("Reload", _Reload);
 
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
     amxut_dm_load_odl("../odl/tr181-syslog.odl");
@@ -120,12 +124,21 @@ int test_setup(void** state) {
     }
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
 
+    amxp_sigmngr_add_signal(NULL, "wait:done");
+
     if(test_state->app_start) {
         test_mod_dummy_expect_config_update();
         amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:start", NULL);
     }
     assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
     test_mod_dummy_init();
+
+    amxut_bus_handle_events();
+
+    if(test_state->load_ip) {
+        test_mod_dummy_expect_config_update();
+        test_trigger_wait_done(NULL);
+    }
 
     amxut_bus_handle_events();
 

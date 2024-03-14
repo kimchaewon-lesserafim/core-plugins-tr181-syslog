@@ -147,7 +147,7 @@ static void subproc_read_fd(const char* origin, int fd) {
             SAH_TRACEZ_INFO(PROC_ZONE, "sub %s: %s", origin, buf);
             continue;
         }
-        SAH_TRACEZ_ERROR(PROC_ZONE, "sub %s: %s", origin, buf);
+        SAH_TRACEZ_WARNING(PROC_ZONE, "sub %s: %s", origin, buf);
     }
 exit:
     if(fp != NULL) {

@@ -11,7 +11,10 @@ SOURCES += $(wildcard ./*.c) $(MOCK_SOURCES) $(TEST_UTILS_SOURCES)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
-MOCK_WRAP = 
+MOCK_WRAP=netmodel_cleanup \
+          netmodel_initialize \
+          netmodel_openQuery_getAddrs \
+          netmodel_closeQuery
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

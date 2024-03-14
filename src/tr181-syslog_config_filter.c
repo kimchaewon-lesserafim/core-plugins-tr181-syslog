@@ -99,8 +99,8 @@ static bool syslog_config_filter_parse_instance(amxd_object_t* instance, amxc_va
     facility = GET_CHAR(amxd_object_get_param_value(instance, "FacilityLevel"), NULL);
     when_str_empty_trace(facility, exit, ERROR, "filter %s FacilityLevel empty", id);
 
-    severity = GET_CHAR(amxd_object_get_param_value(instance, "SeverityLevel"), NULL);
-    when_str_empty_trace(severity, exit, ERROR, "filter %s SeverityLevel empty", id);
+    severity = GET_CHAR(amxd_object_get_param_value(instance, "Severity"), NULL);
+    when_str_empty_trace(severity, exit, ERROR, "filter %s Severity empty", id);
 
     severity_cmp = GET_CHAR(amxd_object_get_param_value(instance, "SeverityCompare"), NULL);
     when_str_empty_trace(severity_cmp, exit, ERROR, "filter %s SeverityCompare empty", id);

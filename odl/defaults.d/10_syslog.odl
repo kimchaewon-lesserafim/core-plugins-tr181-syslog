@@ -1,0 +1,17 @@
+%populate {
+    object 'Syslog' {
+        object 'Action' {
+            /**
+             * Placeholder for internal log so VendorLogFile and LogRotate can be created
+             */
+            instance add(0, 'syslog', 'Alias' = "syslog") {
+                parameter 'SourceRef' = "Syslog.Source.[Alias == \"syslog\"]";
+                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file://${log-dir}/messages_syslog";
+                }
+            }
+        }
+    }
+}

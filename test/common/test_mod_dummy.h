@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -68,7 +68,8 @@
 void test_mod_dummy_init(void);
 void test_mod_dummy_teardown(void);
 
-void test_mod_dummy_expect_config_update(void);
+void _test_mod_dummy_expect_config_update(amxut_dm_origin_t origin);
+#define test_mod_dummy_expect_config_update() _test_mod_dummy_expect_config_update(AMXUT_DM_ORIGIN);
 
 void test_mod_dummy_config_equals_(const char* file, const char* name, amxut_dm_origin_t origin);
 #define test_mod_dummy_config_equals(filepath, name) test_mod_dummy_config_equals_(filepath, name, AMXUT_DM_ORIGIN)
