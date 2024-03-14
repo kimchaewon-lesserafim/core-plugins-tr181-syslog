@@ -1,3 +1,9 @@
+tr181-syslog (1.2.0) unstable; urgency=medium
+
+  * [tr181-syslog] Apply complex syslog configuration
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 14 Mar 2024 12:11:31 +0000
+
 tr181-syslog (1.1.2) unstable; urgency=medium
 
   * [TR181-Syslog] log syslog to a dedicated destination
