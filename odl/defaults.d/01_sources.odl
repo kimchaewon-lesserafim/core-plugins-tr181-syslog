@@ -11,7 +11,7 @@
             instance add(3, 'localhost', 'Alias' = "localhost") {
                 object 'Network' {
                     parameter 'Enable' = true;
-                    parameter 'Interface' = "Device.IP.Interface.1";
+                    parameter 'Interface' = "${ip_intf_lo}";
                     parameter 'Protocol' = "UDP";
                     parameter 'Port' = 514;
                 }

@@ -1,5 +1,11 @@
 #include "mod_sahtrace.odl";
 
+// default value(s) for Device.IP.Interface reference
+%config {
+    %global ip_intf_lo = "Device.IP.Interface.1";
+}
+#include "global_ip_interfaces.odl";
+
 %config {
     controller-mod = "mod-syslogng";
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";

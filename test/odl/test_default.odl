@@ -1,1 +1,4 @@
+%config {
+    %global ip_intf_lo = "Device.IP.Interface.1";
+}
 include "defaults.d";

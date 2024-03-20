@@ -1,28 +1,32 @@
+%config {
+    %global ip_intf_lo = "Device.IP.Interface.1";
+}
+
 %populate {
-	object 'Syslog' {
-		parameter 'Enable' = true;
-		object 'Source' {
-			instance add(1, 'test_source', 'Alias' = "test_source") {
+    object 'Syslog' {
+        parameter 'Enable' = true;
+        object 'Source' {
+            instance add(1, 'test_source', 'Alias' = "test_source") {
                 object 'Network' {
                     parameter 'Enable' = true;
-                    parameter 'Interface' = "Device.IP.Interface.1";
+                    parameter 'Interface' = "${ip_intf_lo}";
                     parameter 'Port' = 8514;
                     parameter 'Protocol' = "UDP";
                 }
-			}
-		}
-		object 'Template' {
-			instance add(1, 'test_template', 'Alias' = "test_template") {
-				parameter 'Expression' = "\"$\{MESSAGE\}\\n\"";
-			}
-		}
-		object 'Filter' {
-			instance add(1, 'test_filter', 'Alias' = "test_filter") {
+            }
+        }
+        object 'Template' {
+            instance add(1, 'test_template', 'Alias' = "test_template") {
+                parameter 'Expression' = "\"$\{MESSAGE\}\\n\"";
+            }
+        }
+        object 'Filter' {
+            instance add(1, 'test_filter', 'Alias' = "test_filter") {
                 parameter 'PatternMatch' = "^Hello World!";
-			}
-		}
-		object 'Action' {
-			instance add(1, 'test_action', 'Alias' = "test_action") {
+            }
+        }
+        object 'Action' {
+            instance add(1, 'test_action', 'Alias' = "test_action") {
                 parameter 'SourceRef' = "Syslog.Source.1";
                 parameter 'TemplateRef' = "Device.Syslog.Template.1";
                 parameter 'FilterRef' = "Syslog.Filter.1";

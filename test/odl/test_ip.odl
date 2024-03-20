@@ -1,3 +1,7 @@
+%config {
+    %global ip_intf_lo = "Device.IP.Interface.1.";
+}
+
 %define {
     /**
      * Define dummy Device.IP.Interface
@@ -7,22 +11,22 @@
             %persistent object Interface[] {
                 %unique %key %persistent string Alias;
                 %persistent bool Enable = true;
-		    	%persistent string Name;
-		    	%persistent bool Loopback;
-		    	%persistent string Status = "Up";
+                %persistent string Name;
+                %persistent bool Loopback;
+                %persistent string Status = "Up";
                 %persistent string Type;
                 %persistent object IPv4Address[] {
                     %unique %key %persistent string Alias;
                     %persistent bool Enable = true;
-		    	    %persistent string IPAddress;
-		    	    %persistent string Status = "Enabled";
-		    	    %persistent string SubnetMask;
+                    %persistent string IPAddress;
+                    %persistent string Status = "Enabled";
+                    %persistent string SubnetMask;
                 }
                 %persistent object IPv6Address[] {
                     %unique %key %persistent string Alias;
                     %persistent bool Enable = true;
-		    	    %persistent string IPAddress;
-		    	    %persistent string Status = "Enabled";
+                    %persistent string IPAddress;
+                    %persistent string Status = "Enabled";
                 }
             }
         }
@@ -45,7 +49,7 @@
 %populate {
     object Device {
         object IP.Interface {
-			instance add(1, 'loopback', 'Alias' = "loopback") {
+            instance add(1, 'loopback', 'Alias' = "loopback") {
                 parameter 'Name' = "lo";
                 parameter 'Loopback' = true;
                 parameter 'Type' = "loopback";
@@ -63,9 +67,9 @@
             }
         }
         object Logical.Interface {
-			instance add(1, 'loopback', 'Alias' = "loopback") {
+            instance add(1, 'loopback', 'Alias' = "loopback") {
                 parameter 'Name' = "";
-                parameter 'LowerLayers' = "Device.IP.Interface.1.";
+                parameter 'LowerLayers' = "${ip_intf_lo}";
             }
         }
     }
