@@ -284,11 +284,11 @@ static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_va
     syslog_config_action_parse_refs(act.obj, "TemplateRef", "template", &action, NULL);
     amxc_var_add_key(bool, &action, "structured", amxd_object_get_bool(act.obj, "StructuredData", NULL));
 
+    rv = true;
     when_false_trace(syslog_config_action_parse_destinations(&act, &action, config),
                      exit, WARNING, ACTION_PRINTF_FMT " has no destinations", ACTION_PRINTF_ARG(&act));
 
     amxc_var_set_key(GET_ARG(config, "actions"), act.alias, &action, AMXC_VAR_FLAG_COPY);
-    rv = true;
 exit:
     amxc_var_clean(&action);
     SAH_TRACEZ_OUT(ME);
