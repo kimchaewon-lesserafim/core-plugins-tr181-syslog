@@ -11,7 +11,7 @@
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";
     log-dir = "/var/log";
 }
-#include "tr181-syslog-overwrite.odl";
+
 %config {
     name = "tr181-syslog";
     storage-type = "odl";
@@ -41,7 +41,7 @@
         "subproc" = "${default_trace_zone_level}"
     };
 }
-
+#include "tr181-syslog-overwrite.odl";
 import "mod-dmext.so";
 
 import "${name}.so" as "${name}";
