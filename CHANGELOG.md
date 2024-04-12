@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.3 - 2024-04-12(13:47:35 +0000)
+
+### Fixes
+
+- [TR181-Syslog][DeviceInfo] At start DeviceInfo seems to hangs on tr181-syslog
+
 ## Release v1.5.2 - 2024-04-10(07:11:55 +0000)
 
 ### Changes
