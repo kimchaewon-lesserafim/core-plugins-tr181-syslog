@@ -220,3 +220,15 @@
         }
     }
 }
+
+%populate {
+    on event "dm:object-changed" call syslog_update_config
+        filter 'path matches "^Syslog\.Action\.[0-9]+\.$"';
+    on event "dm:object-changed" call syslog_update_config
+        filter 'path matches "^Syslog\.Action\.[0-9]+\.LogRemote\.$"';
+    on event "dm:object-changed" call syslog_update_config
+        filter 'path matches "^Syslog\.Action\.[0-9]+\.LogFile\.$" && (
+            contains("parameters.Enable") ||
+            contains("parameters.FilePath")
+        )';
+}

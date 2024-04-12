@@ -46,3 +46,8 @@
         }
     }
 }
+
+%populate {
+    on event "dm:object-changed" call syslog_update_config
+        filter 'path matches "^Syslog\.Template\..*"';
+}

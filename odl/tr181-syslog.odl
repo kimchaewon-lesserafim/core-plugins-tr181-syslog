@@ -11,6 +11,7 @@
     controller-mod = "mod-syslogng";
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";
     log-dir = "/var/log";
+    boot-hostname = "syslog";
 }
 
 %config {
