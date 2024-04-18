@@ -78,6 +78,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_syslog_default_config_can_be_made, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_syslog_basic_config_can_be_made, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_syslog_basic_network_config_can_be_changed, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_syslog_basic_config_can_be_removed, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_syslog_basic_filtered_config_can_be_made, test_setup, test_teardown),
         cmocka_unit_test_prestate_setup_teardown(test_syslog_ip_config_can_be_loaded_later,
                                                  test_setup, test_teardown, (&(test_setup_teardown_t) {

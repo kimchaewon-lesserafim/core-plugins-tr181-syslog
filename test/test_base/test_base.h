@@ -68,6 +68,7 @@ void test_syslog_can_be_disabled_and_enabled(void** state);
 void test_syslog_default_config_can_be_made(void** state);
 void test_syslog_basic_config_can_be_made(void** state);
 void test_syslog_basic_network_config_can_be_changed(void** state);
+void test_syslog_basic_config_can_be_removed(void** state);
 void test_syslog_basic_filtered_config_can_be_made(void** state);
 void test_syslog_ip_config_can_be_loaded_later(void** state);
 

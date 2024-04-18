@@ -86,6 +86,15 @@
 #include "../common/test_mod_dummy.h"
 #include "test_base.h"
 
+static void remove_objects_matching_path(const char* path) {
+    amxc_var_t ret;
+    amxc_var_init(&ret);
+
+    amxb_del(amxut_bus_ctx(), path, 0, NULL, &ret, 10);
+
+    amxc_var_clean(&ret);
+}
+
 static amxd_object_t* syslog_object(void) {
     return amxd_dm_findf(amxut_bus_dm(), "Syslog.");
 }
@@ -150,6 +159,27 @@ void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
     amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "");
     amxut_bus_handle_events();
     test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic");
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+}
+
+void test_syslog_basic_config_can_be_removed(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_expect_config_update();
+    remove_objects_matching_path("Syslog.Template.*.");
+    remove_objects_matching_path("Syslog.Action.*.");
+    remove_objects_matching_path("Syslog.Filter.*.");
+    remove_objects_matching_path("Syslog.Source.*.");
+
+    amxut_bus_handle_events();
+    test_mod_dummy_config_equals("../odl/test_empty.json", "start_stop");
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());

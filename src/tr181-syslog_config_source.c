@@ -204,7 +204,7 @@ amxd_status_t _syslog_source_network_cleanup(amxd_object_t* object,
                                              UNUSED amxc_var_t* const retval,
                                              UNUSED void* priv) {
     SAH_TRACEZ_IN(ME);
-    syslog_config_source_network_interface_delete(object->priv);
+    syslog_config_source_network_interface_delete((syslog_config_source_network_interface_t**) &object->priv);
     SAH_TRACEZ_OUT(ME);
     return amxd_status_ok;
 }
