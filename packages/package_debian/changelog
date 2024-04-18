@@ -1,3 +1,9 @@
+tr181-syslog (1.5.4) unstable; urgency=medium
+
+  * [tr181-syslog] Systematic crash when removing a Source instance with Network parameters
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Apr 2024 08:35:25 +0000
+
 tr181-syslog (1.5.3) unstable; urgency=medium
 
   * [TR181-Syslog][DeviceInfo] At start DeviceInfo seems to hangs on tr181-syslog
