@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.6 - 2024-05-09(07:46:43 +0000)
+
+### Fixes
+
+- [Tr181-Syslog] Action Filters should be OR'd
+
 ## Release v1.5.5 - 2024-05-09(07:35:25 +0000)
 
 ### Fixes

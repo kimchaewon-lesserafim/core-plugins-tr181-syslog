@@ -1,3 +1,9 @@
+tr181-syslog (1.5.6) unstable; urgency=medium
+
+  * [Tr181-Syslog] Action Filters should be OR'd
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 09 May 2024 07:46:44 +0000
+
 tr181-syslog (1.5.5) unstable; urgency=medium
 
   * [TR181-DeviceInfo] Hostname should be available sooner
