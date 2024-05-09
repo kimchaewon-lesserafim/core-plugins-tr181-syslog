@@ -217,3 +217,17 @@ void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
     assert_true(syslog_controller_is_running());
     test_mod_dummy_config_equals("../odl/test_basic.json", "basic_with_network");
 }
+
+void test_syslog_reloads_if_hostname_changed(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+    test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
+
+    test_mod_dummy_expect_config_update(); // Reload syslog controller to load new hostname
+    amxut_dm_param_set(cstring_t, "System.", "HostName", "new-hostname");
+    amxut_bus_handle_events();
+}

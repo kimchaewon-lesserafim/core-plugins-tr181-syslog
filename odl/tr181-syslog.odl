@@ -11,7 +11,6 @@
     controller-mod = "mod-syslogng";
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";
     log-dir = "/var/log";
-    boot-hostname = "syslog";
 }
 
 %config {
@@ -31,7 +30,7 @@
     sahtrace = {
         type = "file",
         level = "${default_log_level}",
-        file = "${log-dir}/messages_syslog",
+        file = "/tmp/syslog_early_boot",
         time-type = "sys-date",
         time-format = "%Y %b %e %H:%M:%S", // "2024 Mar  1 14:12:46"
         time-local = false

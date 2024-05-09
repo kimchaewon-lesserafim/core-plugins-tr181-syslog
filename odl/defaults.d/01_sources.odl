@@ -16,8 +16,6 @@
                     parameter 'Port' = 514;
                 }
             }
-            instance add(4, 'syslog', 'Alias' = "syslog") {
-            }
         }
     }
 }

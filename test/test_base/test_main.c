@@ -85,6 +85,7 @@ int main(void) {
             .app_start = true,
             .load_ip = false,
         })),
+        cmocka_unit_test_setup_teardown(test_syslog_reloads_if_hostname_changed, test_setup, test_teardown),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

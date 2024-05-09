@@ -75,7 +75,6 @@ void syslog_dm_emit_changed(void);
 
 amxd_status_t syslog_dm_set_status(const char* status);
 bool syslog_dm_get_enable(void);
-const char* syslog_dm_get_hostname(void);
 
 void _syslog_changed(const char* const event_name,
                      const amxc_var_t* const event_data,

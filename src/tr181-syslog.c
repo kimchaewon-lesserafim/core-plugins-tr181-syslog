@@ -83,6 +83,7 @@
 #include "tr181-syslog_dm.h"
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_controller.h"
+#include "tr181-syslog_hostname.h"
 
 typedef struct {
     bool dm_valid;
@@ -141,47 +142,17 @@ exit:
     SAH_TRACEZ_OUT(ME);
 }
 
-/**
- * syslog-ng will hang until the local hostname is resolvable
- * This is a workaround to have a resolvable hostname when syslog-ng boots
- */
-static void make_sure_hostname_is_resolvable(void) {
-    int rv = -1;
-    char hostname_old[HOST_NAME_MAX + 1] = {0};
-    char cmd[64 + HOST_NAME_MAX + 1] = {0};
-    const char* hostname = hostname_old;
-
-    rv = gethostname(hostname_old, sizeof(hostname_old) - 1);
-    if((rv != 0) || (strcmp(hostname_old, "(none)") == 0)) {
-        SAH_TRACEZ_WARNING(ME, "setting hostname to \"syslog\" so hostname is resolvable");
-
-        hostname = syslog_dm_get_hostname();
-        when_str_empty_trace(hostname, exit, ERROR, "Failed to get hostname from dm");
-
-        rv = sethostname(hostname, strlen(hostname));
-        when_failed_trace(rv, exit, ERROR, "Failed to set hostname: %d %s", rv, strerror(errno));
-    }
-
-    rv = snprintf(cmd, sizeof(cmd) - 1, "sed -i '1c127.0.0.1 localhost %s' /etc/hosts", hostname);
-    when_false_trace(rv > 0 && rv < (int) (sizeof(cmd) - 1), exit, ERROR, "Failed to construct sed command: %d", rv);
-    rv = system(cmd);
-    when_failed_trace(rv, exit, WARNING, "sed command failed: %d", rv);
-exit:
-    return;
-}
-
 void syslog_start(void) {
     SAH_TRACEZ_IN(ME);
-
-    make_sure_hostname_is_resolvable();
-
     syslog_controller_load();
+    syslog_hostname_start();
     syslog_update();
     SAH_TRACEZ_OUT(ME);
 }
 
 void syslog_stop(void) {
     SAH_TRACEZ_IN(ME);
+    syslog_hostname_stop();
     syslog_controller_unload();
     SAH_TRACEZ_OUT(ME);
 }

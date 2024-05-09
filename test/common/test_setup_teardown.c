@@ -92,6 +92,7 @@
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_config_source.h"
 #include "tr181-syslog_controller.h"
+#include "tr181-syslog_hostname.h"
 
 static test_setup_teardown_t test_default_state = {
     .app_start = true,

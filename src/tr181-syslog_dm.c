@@ -136,21 +136,6 @@ exit:
     return enable;
 }
 
-const char* syslog_dm_get_hostname(void) {
-    SAH_TRACEZ_IN(ME);
-    const char* hostname = false;
-    amxd_object_t* syslog_object = NULL;
-
-    syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
-    when_null_trace(syslog_object, exit, ERROR, "could not get Syslog object");
-
-    hostname = GET_CHAR(amxd_object_get_param_value(syslog_object, "Hostname"), NULL);
-
-exit:
-    SAH_TRACEZ_OUT(ME);
-    return hostname;
-}
-
 void _syslog_changed(UNUSED const char* const event_name,
                      const amxc_var_t* const event_data,
                      UNUSED void* const priv) {

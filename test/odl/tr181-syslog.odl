@@ -39,5 +39,6 @@
 import "mod-dmext.so";
 
 //include "test_ip.odl";
+include "test_deviceinfo.odl";
 
 include "${name}_definition.odl";
