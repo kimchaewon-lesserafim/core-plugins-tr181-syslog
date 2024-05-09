@@ -77,20 +77,13 @@
 #include <debug/sahtrace_macros.h>
 
 #include "mod_syslogng_config.h"
+#include "mod_syslogng_utils.h"
 
-static bool streq(const char* a, const char* b) {
-    if(a == b) {
-        return true;
-    }
-    if((a == NULL) || (b == NULL)) {
-        return false;
-    }
-    return strcmp(a, b) == 0;
-}
 
 static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* fp) {
     bool rv = false;
     bool has_rules = false;
+    const char* indent = "\t";
 
     const char* facility = GET_CHAR(filter, "facility");
     const char* severity = GET_CHAR(filter, "severity");
@@ -101,6 +94,7 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
     bool has_facility = !EMPTY_STRING(facility) && !streq(facility, "All");
     bool has_severity = !EMPTY_STRING(severity) && !streq(severity, "All") && !streq(severity, "None");
     bool has_pattern = !EMPTY_STRING(pattern);
+    bool negated = streq(severity_cmp_act, "Block");
 
     when_false_trace(has_facility || has_severity || has_pattern, exit, ERROR, "Filter has no rules. Dropping");
 
@@ -108,8 +102,13 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
                              "\n"
                              "filter f_%s {\n", id) > 0, exit, ERROR, "");
 
+    if(negated) {
+        when_false_trace(fprintf(fp, "%snot (\n", indent) > 0, exit, ERROR, "");
+        indent = "\t\t";
+    }
+
     if(has_facility) {
-        when_false_trace(fprintf(fp, "\tfacility(%s)", facility) > 0, exit, ERROR, "");
+        when_false_trace(fprintf(fp, "%sfacility(%s)", indent, facility) > 0, exit, ERROR, "");
         has_rules = true;
     }
 
@@ -117,11 +116,11 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
         if(has_rules) {
             when_false_trace(fprintf(fp,
                                      "\n"
-                                     "\tand\n") > 0, exit, ERROR, "");
+                                     "%sand\n", indent) > 0, exit, ERROR, "");
         }
 
-        when_false_trace(fprintf(fp, "\t%sseverity(%s%s)",
-                                 streq(severity_cmp_act, "Log") ? "" : "not ",
+        when_false_trace(fprintf(fp, "%sseverity(%s%s)",
+                                 indent,
                                  severity,
                                  streq(severity_cmp, "EqualOrHigher") ? "..Emergency" : ""
                                  ) > 0, exit, ERROR, "");
@@ -132,16 +131,20 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
         if(has_rules) {
             when_false_trace(fprintf(fp,
                                      "\n"
-                                     "\tand\n") > 0, exit, ERROR, "");
+                                     "%sand\n", indent) > 0, exit, ERROR, "");
         }
-        when_false_trace(fprintf(fp, "\tmatch(\"%s\" template(\"${PROGRAM}: ${MESSAGE}\") flags(disable-jit))", pattern) > 0, exit, ERROR, "");
-        has_rules = true;
+        when_false_trace(fprintf(fp, "%smatch(\"%s\" template(\"${PROGRAM}: ${MESSAGE}\") flags(disable-jit))",
+                                 indent, pattern) > 0, exit, ERROR, "");
     }
 
-    if(has_rules) {
-        when_false_trace(fprintf(fp, ";\n") > 0, exit, ERROR, "");
+    if(negated) {
+        when_false_trace(fprintf(fp,
+                                 "\n"
+                                 "\t)") > 0, exit, ERROR, "");
     }
-    when_false_trace(fprintf(fp, "};\n") > 0, exit, ERROR, "");
+    when_false_trace(fprintf(fp,
+                             ";\n"
+                             "};\n") > 0, exit, ERROR, "");
 
     rv = true;
 exit:
@@ -152,6 +155,7 @@ bool syslogng_filters_populate(amxc_var_t* config, FILE* fp) {
     bool rv = false;
     amxc_var_t* filters = amxc_var_get_key(config, "filters", AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(filters, exit, ERROR, "filters key missing");
+    when_null_trace(fp, exit, ERROR, "fp is NULL");
 
     amxc_var_for_each(filter, filters) {
         const char* id = amxc_var_key(filter);

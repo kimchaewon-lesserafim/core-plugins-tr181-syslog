@@ -77,6 +77,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "mod_syslogng_config.h"
+#include "mod_syslogng_utils.h"
 
 typedef enum {
     SOURCE_TYPE_UNKNOWN,
@@ -85,16 +86,6 @@ typedef enum {
     SOURCE_TYPE_SYSTEM,
     SOURCE_TYPE_KERNEL,
 } syslogng_source_type_t;
-
-static bool streq(const char* a, const char* b) {
-    if(a == b) {
-        return true;
-    }
-    if((a == NULL) || (b == NULL)) {
-        return false;
-    }
-    return strcmp(a, b) == 0;
-}
 
 static syslogng_source_type_t syslogng_source_type_parse(const char* str) {
     syslogng_source_type_t type = SOURCE_TYPE_UNKNOWN;

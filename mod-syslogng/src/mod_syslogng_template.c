@@ -105,6 +105,7 @@ bool syslogng_templates_populate(amxc_var_t* config, FILE* fp) {
     bool rv = false;
     amxc_var_t* templates = amxc_var_get_key(config, "templates", AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(templates, exit, ERROR, "templates key missing");
+    when_null_trace(fp, exit, ERROR, "fp is NULL");
 
     amxc_var_for_each(template, templates) {
         const char* id = amxc_var_key(template);

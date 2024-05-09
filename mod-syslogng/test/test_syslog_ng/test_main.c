@@ -73,11 +73,20 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_syslogng_allows_an_empty_config),
-        cmocka_unit_test(test_syslogng_supports_a_basic_config),
-        cmocka_unit_test(test_syslogng_supports_system_and_kernel_sources),
-        cmocka_unit_test(test_syslogng_by_passing_message_through_own_udp),
-        cmocka_unit_test(test_syslogng_can_filter_messages),
+        cmocka_unit_test_setup_teardown(test_syslogng_allows_an_empty_config,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_supports_a_basic_config,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_supports_system_and_kernel_sources,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_by_passing_message_through_own_udp,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_can_filter_messages,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_can_use_multiple_filters,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_can_block_messages_based_on_severity_action,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

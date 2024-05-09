@@ -256,3 +256,8 @@ void config_add_action_source(amxc_var_t* action, const char* source) {
     amxc_var_add(cstring_t, sources, source);
 }
 
+void config_add_action_filter(amxc_var_t* action, const char* filter) {
+    amxc_var_t* filters = GET_ARG(action, "filters");
+    amxc_var_add(cstring_t, filters, filter);
+}
+

@@ -91,6 +91,7 @@ amxc_var_t* config_add_destination_network_local_udp(amxc_var_t* config, const c
 
 amxc_var_t* config_add_action(amxc_var_t* config, const char* id, bool structured, const char* source, const char* destination, const char* filter);
 void config_add_action_source(amxc_var_t* action, const char* source);
+void config_add_action_filter(amxc_var_t* action, const char* filter);
 
 #ifdef __cplusplus
 }

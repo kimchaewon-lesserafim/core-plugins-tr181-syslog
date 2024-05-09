@@ -77,6 +77,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "mod_syslogng_config.h"
+#include "mod_syslogng_utils.h"
 
 typedef enum {
     DESTINATION_TYPE_UNKNOWN,
@@ -97,9 +98,9 @@ static syslogng_destination_type_t syslogng_destination_parse(const char* str) {
     syslogng_destination_type_t type = DESTINATION_TYPE_UNKNOWN;
     when_str_empty(str, exit);
 
-    if(strcmp(str, "file") == 0) {
+    if(streq(str, "file")) {
         type = DESTINATION_TYPE_FILE;
-    } else if(strcmp(str, "network") == 0) {
+    } else if(streq(str, "network")) {
         type = DESTINATION_TYPE_NETWORK;
     }
 exit:

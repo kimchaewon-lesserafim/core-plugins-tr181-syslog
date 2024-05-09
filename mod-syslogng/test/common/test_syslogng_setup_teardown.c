@@ -132,7 +132,7 @@ static void copy_file(const char* source, const char* target) {
     fclose(target_file);
 }
 
-static void test_setup_syslogng_test_dir() {
+static void test_setup_syslogng_test_dir(void) {
     int mkdir_result = mkdir(CERTIFICATES_LOCATION, S_IRWXU);
     if(mkdir_result && (errno != EEXIST)) {
         assert_non_null(1);     /* Real error */

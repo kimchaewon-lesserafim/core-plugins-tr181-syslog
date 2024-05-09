@@ -78,6 +78,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "mod_syslogng_config.h"
+#include "mod_syslogng_utils.h"
 
 static bool syslogng_action_populate_sources(amxc_var_t* action, FILE* fp) {
     bool has_sources = false;
@@ -97,51 +98,107 @@ static bool syslogng_action_populate_destinations(amxc_var_t* action, FILE* fp) 
     return has_destinations;
 }
 
-static bool syslogng_action_filter_must_drop_unmatched(amxc_var_t* cfg_filter) {
-    bool rv = false;
-    const char* severity = NULL;
+static const char* syslogng_action_filter_action(amxc_var_t* cfg_filter) {
     const char* severity_cmp_act = NULL;
     when_null_trace(cfg_filter, exit, ERROR, "no filter config found");
 
-    severity = GET_CHAR(cfg_filter, "severity");
-    when_str_empty(severity, exit);
-    when_true(strcmp(severity, "None") == 0, exit);
-    when_true(strcmp(severity, "All") == 0, exit);
-
     severity_cmp_act = GET_CHAR(cfg_filter, "severity_cmp_act");
-    when_str_empty(severity_cmp_act, exit);
-    when_false(strcmp(severity, "Stop") == 0, exit);
-
-    rv = true;
+    when_str_empty_trace(severity_cmp_act, exit, ERROR, "severity_cmp_act empty");
 exit:
+    return severity_cmp_act;
+}
+
+static bool syslogng_action_populate_stop_filter(amxc_var_t* action, const char* filter_id, FILE* fp) {
+    bool rv = true;
+
+    rv &= fprintf_success(fp, "\nlog {\n");
+    rv &= syslogng_action_populate_sources(action, fp);
+    rv &= fprintf_success(fp,
+                          "\tfilter(f_%s);\n" // Mark all messages matching "Stop" filter as "processed" in this log-path
+                                              // No destination to send all "processed" messages to nowhere
+                          "\tflags(final);\n" // Don't process all "processed" messages in any other log-paths after this
+                          "};\n", filter_id);
     return rv;
 }
 
-static bool syslogng_action_populate_filters(amxc_var_t* action, amxc_var_t* config, FILE* fp) {
-    bool has_filters = false;
+static void syslogng_action_populate_stop_filters(const char* act_id, amxc_var_t* action, amxc_var_t* config, FILE* fp) {
     amxc_var_t* cfg_filters = GET_ARG(config, "filters");
     amxc_var_t* act_filters = GET_ARG(action, "filters");
 
     amxc_var_for_each(act_filter, act_filters) {
         const char* filter_id = GET_CHAR(act_filter, NULL);
         amxc_var_t* cfg_filter = GET_ARG(cfg_filters, filter_id);
-        bool drop_unmatched = syslogng_action_filter_must_drop_unmatched(cfg_filter);
+        const char* act = syslogng_action_filter_action(cfg_filter);
 
-        if(drop_unmatched) {
-            fprintf(fp,
-                    "\tif {\n"
-                    "\t");
-        }
-        fprintf(fp, "\tfilter(f_%s);\n", filter_id);
-        if(drop_unmatched) {
-            fprintf(fp,
-                    "\t\tflags(drop-unmatched);\n" // Drop message and don't try to further process in other log(/"Action") handlers
-                    "\t};\n");
+        if(!streq(act, "Stop")) {
+            continue;
         }
 
-        has_filters = true;
+        when_false_trace(syslogng_action_populate_stop_filter(action, filter_id, fp),
+                         exit, ERROR, "Failed to write action '%s' stop filter '%s'", act_id, filter_id);
     }
-    return has_filters;
+
+exit:
+    return;
+}
+
+static void syslogng_action_populate_filters(amxc_var_t* action, amxc_var_t* config, FILE* fp) {
+    amxc_var_t* cfg_filters = GET_ARG(config, "filters");
+    amxc_var_t* act_filters = GET_ARG(action, "filters");
+    const char* indent = "";
+    size_t log_count = 0;
+    size_t index = 0;
+
+    // count "Log" filters + write all "Block" filters first
+    amxc_var_for_each(act_filter, act_filters) {
+        const char* filter_id = GET_CHAR(act_filter, NULL);
+        amxc_var_t* cfg_filter = GET_ARG(cfg_filters, filter_id);
+        const char* act = syslogng_action_filter_action(cfg_filter);
+
+        if(streq(act, "Log")) {
+            log_count++;
+            continue;
+        }
+
+        if(!streq(act, "Block")) {
+            continue;
+        }
+
+        fprintf(fp, "\tfilter(f_%s);\n", filter_id);
+    }
+
+    if(log_count > 1) {
+        indent = "\t";
+    }
+
+    // write all "Log" filters
+    amxc_var_for_each(act_filter, act_filters) {
+        const char* filter_id = GET_CHAR(act_filter, NULL);
+        amxc_var_t* cfg_filter = GET_ARG(cfg_filters, filter_id);
+        const char* act = syslogng_action_filter_action(cfg_filter);
+
+        if(!streq(act, "Log")) {
+            continue;
+        }
+        index++;
+
+        if(log_count > 1) {
+            if(index == 1) {
+                fprintf(fp, "\tif {\n");
+            } else if(index == log_count) {
+                fprintf(fp, "\t} else {\n");
+            } else {
+                fprintf(fp, "\t} elif {\n");
+            }
+        }
+
+        fprintf(fp, "%s\tfilter(f_%s);\n", indent, filter_id);
+    }
+    if(log_count > 1) {
+        fprintf(fp, "\t};\n");
+    }
+
+    return;
 }
 
 static bool syslogng_action_populate(const char* id, amxc_var_t* action, amxc_var_t* config, FILE* fp) {
@@ -164,6 +221,11 @@ bool syslogng_actions_populate(amxc_var_t* config, FILE* fp) {
     when_null(config, exit);
     when_null(fp, exit);
     rv = true;
+
+    amxc_var_for_each(action, GET_ARG(config, "actions")) {
+        const char* id = amxc_var_key(action);
+        syslogng_action_populate_stop_filters(id, action, config, fp);
+    }
 
     amxc_var_for_each(action, GET_ARG(config, "actions")) {
         const char* id = amxc_var_key(action);

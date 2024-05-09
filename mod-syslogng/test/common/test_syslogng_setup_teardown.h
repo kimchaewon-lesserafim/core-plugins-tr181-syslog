@@ -70,6 +70,8 @@ extern "C"
 
 #include <amxc/amxc.h>
 
+extern amxc_var_t test_config;
+
 int test_setup(void** state);
 int test_teardown(void** state);
 
