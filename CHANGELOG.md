@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.5 - 2024-05-09(07:35:25 +0000)
+
+### Fixes
+
+- [TR181-DeviceInfo] Hostname should be available sooner
+
 ## Release v1.5.4 - 2024-04-18(08:35:25 +0000)
 
 ### Fixes
