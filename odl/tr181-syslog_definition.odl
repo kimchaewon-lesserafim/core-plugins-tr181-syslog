@@ -45,7 +45,7 @@
          *
          * @version V1.0
          */
-        %protected %persistent string TimeZone = "+00:00";
+        %protected %persistent string TimeZone = "";
 
         /**
          * The default timezone used for incoming logs
@@ -54,7 +54,7 @@
          *
          * @version V1.0
          */
-        %protected %persistent string DefaultReceiveTimeZone = "+00:00";
+        %protected %persistent string DefaultReceiveTimeZone = "";
 
         /**
          * The default timezone used for outgoing logs
@@ -63,7 +63,7 @@
          *
          * @version V1.0
          */
-        %protected %persistent string DefaultSendTimeZone = "+00:00";
+        %protected %persistent string DefaultSendTimeZone = "";
 
         /**
          * Syslog default log directory

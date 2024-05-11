@@ -111,7 +111,22 @@ static bool syslogng_source_populate_file(amxc_var_t* source, FILE* fp) {
 }
 
 static bool syslogng_source_populate_system(FILE* fp) {
-    return fprintf_success(fp, "\tunix-dgram(\"/dev/log\"");
+    bool rv = true;
+    rv &= fprintf_success(fp, "\tunix-dgram(\"/dev/log\"\n");
+    /*
+     * Messages in /dev/log arrive with UTC timestamps but without timezone information.
+     * e.g. 10:15:11 (+00:00)
+     *
+     * Syslog-ng populates the unspecified timezone as the local timezone.
+     * This results in the wrong actual timestamp.
+     * e.g. 10:15:11-06:00
+     *
+     * Adding "keep-timestamp(no)" will drop the timestamp in the original message
+     * and use the timestamp(+local timezone) associated with when syslog-ng received the messages instead.
+     * e.g. 4:15:11-06:00
+     */
+    rv &= fprintf_success(fp, "\t\tkeep-timestamp(no)\n");
+    return rv;
 }
 
 static bool syslogng_source_populate_kernel(FILE* fp) {
@@ -145,6 +160,7 @@ static bool syslogng_source_populate_endpoint(const char* id, amxc_var_t* source
         break;
     case SOURCE_TYPE_SYSTEM:
         rv &= syslogng_source_populate_system(fp);
+        multiline = true;
         break;
     case SOURCE_TYPE_KERNEL:
         rv &= syslogng_source_populate_kernel(fp);

@@ -113,12 +113,13 @@ static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp) {
     rv &= fprintf_success(fp,
                           "options {\n"
                           "\tchain_hostnames(no);\n"    // Enable or disable the chained hostname format.
-                          "\tcreate_dirs(yes);\n"
                           "\tkeep_hostname(yes);\n"     // Enable or disable hostname rewriting."
+                          "\tuse_fqdn(no);\n"           // Add Fully Qualified Domain Name instead of short hostname."
+                          "\n"
+                          "\tcreate_dirs(yes);\n"
+                          "\tflush_lines(0);\n"         // How many lines are flushed to a destination at a time."
                           "\tlog_fifo_size(256);\n"     // The number of messages that the output queue can store."
                           "\tlog_msg_size(1024);\n"     // Maximum length of a message in bytes."
-                          "\tflush_lines(0);\n"         // How many lines are flushed to a destination at a time."
-                          "\tuse_fqdn(no);\n"           // Add Fully Qualified Domain Name instead of short hostname."
                           );
 
     // The period between two STATS messages (sent by syslog-ng, containing statistics about dropped logs) in seconds."
