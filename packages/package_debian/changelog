@@ -1,3 +1,9 @@
+tr181-syslog (1.5.7) unstable; urgency=medium
+
+  * [Syslog] Local timezone should be used for syslog logs
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 11 May 2024 07:10:41 +0000
+
 tr181-syslog (1.5.6) unstable; urgency=medium
 
   * [Tr181-Syslog] Action Filters should be OR'd

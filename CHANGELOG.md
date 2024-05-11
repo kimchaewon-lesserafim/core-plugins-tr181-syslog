@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.7 - 2024-05-11(07:10:41 +0000)
+
+### Fixes
+
+- [Syslog] Local timezone should be used for syslog logs
+
 ## Release v1.5.6 - 2024-05-09(07:46:43 +0000)
 
 ### Fixes
