@@ -8,13 +8,12 @@
 #include "global_ip_interfaces.odl";
 
 %config {
+    name = "tr181-syslog";
     controller-mod = "mod-syslogng";
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";
     log-dir = "/var/log";
-}
+    prefix_ = "X_PRPL-COM_";
 
-%config {
-    name = "tr181-syslog";
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
 

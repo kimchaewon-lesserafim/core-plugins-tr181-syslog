@@ -82,6 +82,7 @@
 typedef struct _syslog_app {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    const char* prefix;
 } syslog_app_t;
 
 /**********************************************************
@@ -106,20 +107,59 @@ amxo_parser_t* syslog_get_parser(void) {
     return app.parser;
 }
 
+const char* syslog_get_prefix(void) {
+    const amxc_var_t* config = NULL;
+
+    when_not_null(app.prefix, exit);
+
+    config = amxo_parser_get_config(app.parser, "prefix_");
+    if(config != NULL) {
+        app.prefix = GET_CHAR(config, NULL);
+    } else {
+        app.prefix = "";
+    }
+exit:
+    return app.prefix;
+}
+
+const char* syslog_get_prefixed_name(amxc_string_t** name_builder, const char* base_name) {
+    const char* prefix = NULL;
+    const char* prefixed_name = NULL;
+
+    when_str_empty_trace(base_name, exit, ERROR, "base_name empty");
+
+    prefixed_name = base_name;
+    when_null_trace(name_builder, exit, ERROR, "no name builder provided");
+
+    if(*name_builder == NULL) {
+        prefix = syslog_get_prefix();
+        amxc_string_new(name_builder, strlen(prefix) + strlen(base_name));
+        amxc_string_setf(*name_builder, "%s%s", prefix, base_name);
+    }
+    prefixed_name = amxc_string_get(*name_builder, 0);
+exit:
+    return prefixed_name;
+}
+
 int _syslog_main(int reason,
                  amxd_dm_t* dm,
                  amxo_parser_t* parser) {
     int rv = 0;
     switch(reason) {
     case AMXO_START:
-        app.dm = dm;
-        app.parser = parser;
+        app = (syslog_app_t) {
+            .dm = dm,
+            .parser = parser,
+        };
         rv = syslog_init();
         break;
     case AMXO_STOP:
         rv = syslog_teardown();
-        app.dm = NULL;
-        app.parser = NULL;
+        app = (syslog_app_t) {
+            .dm = NULL,
+            .parser = NULL,
+            .prefix = NULL,
+        };
         break;
     }
     return rv;

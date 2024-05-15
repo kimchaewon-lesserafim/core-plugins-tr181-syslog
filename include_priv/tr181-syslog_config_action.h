@@ -73,6 +73,8 @@ extern "C"
 
 bool syslog_config_action_parse(amxc_var_t* config);
 
+void syslog_config_action_clean(void);
+
 #ifdef __cplusplus
 }
 #endif

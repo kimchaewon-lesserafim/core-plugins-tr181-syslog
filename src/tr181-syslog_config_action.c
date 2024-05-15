@@ -66,6 +66,7 @@
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 
 #include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
@@ -84,6 +85,13 @@
 #define ACTION_PRINTF_FMT "Action" OBJECT_REF_PRINTF_FMT
 #define ACTION_PRINTF_ARG(act) OBJECT_REF_PRINTF_ARG(act)
 
+typedef struct {
+    amxc_string_t* log_remote_status_name;
+} syslog_config_action_t;
+static syslog_config_action_t syslog_config_action = {
+    .log_remote_status_name = NULL,
+};
+
 static const char* syslog_config_ref_clip_prefix(const char* ref) {
     SAH_TRACEZ_IN(ME);
     const char* const device_prefix = "Device.";
@@ -94,6 +102,31 @@ static const char* syslog_config_ref_clip_prefix(const char* ref) {
 exit:
     SAH_TRACEZ_OUT(ME);
     return clipped;
+}
+
+static void syslog_config_action_set_logremote_status(amxd_object_t* act_inst, const char* status) {
+    amxd_object_t* remote = NULL;
+    const char* status_name = NULL;
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+
+    when_null_trace(act_inst, exit, ERROR, "Can't set status to %s if null Action given", status);
+
+    remote = amxd_object_get_child(act_inst, "LogRemote");
+    when_null_trace(remote, exit, ERROR, "Failed to get actions LogRemote");
+
+    status_name = syslog_get_prefixed_name(&(syslog_config_action.log_remote_status_name), "Status");
+    when_str_empty_trace(status_name, exit, ERROR, "Failed to get '${prefix_}Status'");
+
+    when_failed_trace(amxd_trans_select_object(&trans, remote), exit, ERROR, "Failed to select transaction object");
+
+    when_failed_trace(amxd_trans_set_cstring_t(&trans, status_name, status), exit, ERROR, "Failed to set LogRemote.%s='%s'", status_name, status);
+
+    when_failed_trace(amxd_trans_apply(&trans, syslog_get_dm()), exit, ERROR, "Failed to set LogRemote status to %s", status);
+exit:
+    amxd_trans_clean(&trans);
+    return;
 }
 
 static const char* syslog_config_lookup_ref_id(const char* ref) {
@@ -187,7 +220,11 @@ exit:
     return rv;
 }
 
-static bool syslog_config_action_parse_logremote(amxd_object_t* logremote, syslog_object_ref_t* act, amxc_var_t* act_dest, amxc_var_t* cfg_dest) {
+static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
+                                                 syslog_object_ref_t* act,
+                                                 amxc_var_t* act_dest,
+                                                 amxc_var_t* cfg_dest,
+                                                 const char** log_remote_status) {
     SAH_TRACEZ_IN(ME);
     bool rv = false;
     const char* address = NULL;
@@ -207,6 +244,7 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote, syslo
                          ACTION_PRINTF_ARG(act));
 
     port = amxd_object_get_uint16_t(logremote, "Port", NULL);
+    when_false_trace(port != 0, exit, ERROR, "Port can't be 0");
 
     amxc_string_setf(&dest_id, "action_%d_network", act->index);
     dest_id_str = amxc_string_get(&dest_id, 0);
@@ -223,13 +261,14 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote, syslo
 
     if(strcmp(protocol, "TLS") == 0) {
         amxc_var_add_key(cstring_t, dest, "cert", GET_CHAR(amxd_object_get_param_value(logremote, "Certificate"), NULL));
-        amxc_var_add_key(bool, dest, "enable", amxd_object_get_bool(logremote, "PeerVerify", NULL));
+        amxc_var_add_key(bool, dest, "verify", amxd_object_get_bool(logremote, "PeerVerify", NULL));
     }
 
     amxc_var_add(cstring_t, act_dest, dest_id_str);
 
     rv = true;
 exit:
+    *log_remote_status = rv ? "Enabled" : "Error";
     SAH_TRACEZ_INFO(ME, "parsed "ACTION_PRINTF_FMT " rv=%d",
                     ACTION_PRINTF_ARG(act), rv);
     amxc_string_clean(&dest_id);
@@ -237,7 +276,7 @@ exit:
     return rv;
 }
 
-static bool syslog_config_action_parse_destinations(syslog_object_ref_t* act, amxc_var_t* action, amxc_var_t* config) {
+static bool syslog_config_action_parse_destinations(syslog_object_ref_t* act, amxc_var_t* action, amxc_var_t* config, const char** log_remote_status) {
     SAH_TRACEZ_IN(ME);
     bool rv = false;
     amxd_object_t* logfile = amxd_object_get_child(act->obj, "LogFile");
@@ -253,12 +292,10 @@ static bool syslog_config_action_parse_destinations(syslog_object_ref_t* act, am
     when_false_trace(logfile_enable || logremote_enable, exit, WARNING, ACTION_PRINTF_FMT " has no destination", ACTION_PRINTF_ARG(act));
 
     if(logfile_enable) {
-        rv = syslog_config_action_parse_logfile(logfile, act, act_dest, cfg_dest);
-        when_false(rv, exit);
+        rv |= syslog_config_action_parse_logfile(logfile, act, act_dest, cfg_dest);
     }
     if(logremote_enable) {
-        rv = syslog_config_action_parse_logremote(logremote, act, act_dest, cfg_dest);
-        when_false(rv, exit);
+        rv |= syslog_config_action_parse_logremote(logremote, act, act_dest, cfg_dest, log_remote_status);
     }
 exit:
     SAH_TRACEZ_OUT(ME);
@@ -271,6 +308,7 @@ static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_va
     syslog_object_ref_t act = syslog_object_get_ref(act_inst);
     size_t sources = 0;
     amxc_var_t action;
+    const char* log_remote_status = "Disabled";
 
     amxc_var_init(&action);
     amxc_var_set_type(&action, AMXC_VAR_ID_HTABLE);
@@ -285,11 +323,12 @@ static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_va
     amxc_var_add_key(bool, &action, "structured", amxd_object_get_bool(act.obj, "StructuredData", NULL));
 
     rv = true;
-    when_false_trace(syslog_config_action_parse_destinations(&act, &action, config),
+    when_false_trace(syslog_config_action_parse_destinations(&act, &action, config, &log_remote_status),
                      exit, WARNING, ACTION_PRINTF_FMT " has no destinations", ACTION_PRINTF_ARG(&act));
 
     amxc_var_set_key(GET_ARG(config, "actions"), act.alias, &action, AMXC_VAR_FLAG_COPY);
 exit:
+    syslog_config_action_set_logremote_status(act_inst, log_remote_status);
     amxc_var_clean(&action);
     SAH_TRACEZ_OUT(ME);
     return rv;
@@ -304,4 +343,11 @@ bool syslog_config_action_parse(amxc_var_t* config) {
     res = syslog_config_parse_instances("Action", syslog_config_action_parse_instance, config);
     SAH_TRACEZ_OUT(ME);
     return res;
+}
+
+void syslog_config_action_clean(void) {
+    if(syslog_config_action.log_remote_status_name != NULL) {
+        amxc_string_delete(&(syslog_config_action.log_remote_status_name));
+        syslog_config_action.log_remote_status_name = NULL;
+    }
 }

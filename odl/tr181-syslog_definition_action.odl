@@ -216,6 +216,24 @@
                 * @version V1.0
                 */
                 %persistent bool PeerVerify = false;
+
+                /**
+                * Status of the remote log destination
+                *
+                * - Disabled: Indicates that the Syslog remote destination is disabled
+                * - Enabled: Indicates that the Syslog remote destination is enabled
+                * - Error: Indicates that the Syslog remote destination is misconfigured or has encountered an error
+                *
+                * @version V1.0
+                */
+                string '${prefix_}Status' {
+                    default "Disabled";
+                    on action validate call check_enum [
+                        "Disabled",
+                        "Enabled",
+                        "Error"
+                    ];
+                }
             }
         }
     }
@@ -225,7 +243,14 @@
     on event "dm:object-changed" call syslog_update_config
         filter 'path matches "^Syslog\.Action\.[0-9]+\.$"';
     on event "dm:object-changed" call syslog_update_config
-        filter 'path matches "^Syslog\.Action\.[0-9]+\.LogRemote\.$"';
+        filter 'path matches "^Syslog\.Action\.[0-9]+\.LogRemote\.$" && (
+            contains("parameters.Enable") ||
+            contains("parameters.Address") ||
+            contains("parameters.Port") ||
+            contains("parameters.Protocol") ||
+            contains("parameters.Certificate") ||
+            contains("parameters.PeerVerify")
+        )';
     on event "dm:object-changed" call syslog_update_config
         filter 'path matches "^Syslog\.Action\.[0-9]+\.LogFile\.$" && (
             contains("parameters.Enable") ||
