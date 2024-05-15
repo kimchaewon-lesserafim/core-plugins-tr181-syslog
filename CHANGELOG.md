@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.0 - 2024-05-15(14:20:33 +0000)
+
+### New
+
+- [TR181-Syslog] Add a Status parameter to Syslog.Action.{i}.LogRemote.
+
 ## Release v1.5.7 - 2024-05-11(07:10:41 +0000)
 
 ### Fixes
