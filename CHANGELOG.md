@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.1 - 2024-05-17(13:42:07 +0000)
+
+### Fixes
+
+- FilterRef and SourceRef parameters under Syslog.Action.{i}. object are not accepting data model object path ending with dot
+
 ## Release v1.6.0 - 2024-05-15(14:20:33 +0000)
 
 ### New
