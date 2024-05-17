@@ -2,7 +2,7 @@
     object 'Syslog' {
         object 'Action' {
             instance add(0, 'messages_remote', 'Alias' = "messages_remote") {
-                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"],Syslog.Source.[Alias == \"kernel\"],Syslog.Source.[Alias == \"localhost\"]";
+                parameter 'SourceRef' = "Device.Syslog.Source.[Alias == \"system\"],Device.Syslog.Source.[Alias == \"kernel\"],Device.Syslog.Source.[Alias == \"localhost\"]";
                 object 'LogRemote' {
                     parameter 'Enable' = false;
                     parameter 'Address' = "";

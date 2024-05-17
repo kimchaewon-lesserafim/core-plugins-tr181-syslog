@@ -7,9 +7,9 @@
         }
         object 'Action' {
             instance add(0, 'firewall', 'Alias' = "firewall") {
-                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"],Syslog.Source.[Alias == \"kernel\"]";
-                parameter 'FilterRef' = "Syslog.Filter.[Alias == \"firewall\"]";
-                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                parameter 'SourceRef' = "Device.Syslog.Source.[Alias == \"system\"],Device.Syslog.Source.[Alias == \"kernel\"]";
+                parameter 'FilterRef' = "Device.Syslog.Filter.[Alias == \"firewall\"]";
+                parameter 'TemplateRef' = "Device.Syslog.Template.[Alias == \"default_template\"]";
                 object 'LogFile' {
                     parameter 'Enable' = true;
                     parameter 'FilePath' = "file://${log-dir}/messages_firewall";

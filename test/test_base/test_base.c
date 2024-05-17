@@ -144,6 +144,24 @@ void test_syslog_basic_config_can_be_made(UNUSED void** state) {
     test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
 }
 
+void test_syslog_can_handle_references_with_a_trailing_dot(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic_with_trailing_dot_refs.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
+
+    // Expect trailing dots removed
+    amxut_dm_param_equals_cstring_t("Syslog.Source.test_source.Network", "Interface", "Device.Logical.Interface.1");
+    amxut_dm_param_equals_csv_string_t("Syslog.Action.test_action", "SourceRef", "Device.Syslog.Source.1");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action", "TemplateRef", "Device.Syslog.Template.1");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogFile", "VendorLogFileRef", "DeviceInfo.VendorLogFile.1");
+}
+
 void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
     amxut_dm_load_odl("../odl/test_basic.odl");

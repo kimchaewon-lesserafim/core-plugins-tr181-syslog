@@ -7,9 +7,9 @@
         }
         object 'Action' {
             instance add(0, 'dhcp', 'Alias' = "dhcp") {
-                parameter 'SourceRef' = "Syslog.Source.[Alias == \"system\"]";
-                parameter 'FilterRef' = "Syslog.Filter.[Alias == \"dhcp\"]";
-                parameter 'TemplateRef' = "Syslog.Template.[Alias == \"default_template\"]";
+                parameter 'SourceRef' = "Device.Syslog.Source.[Alias == \"system\"]";
+                parameter 'FilterRef' = "Device.Syslog.Filter.[Alias == \"dhcp\"]";
+                parameter 'TemplateRef' = "Device.Syslog.Template.[Alias == \"default_template\"]";
                 object 'LogFile' {
                     parameter 'Enable' = true;
                     parameter 'FilePath' = "file://${log-dir}/messages_dhcp";

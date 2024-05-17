@@ -39,7 +39,7 @@
             %persistent csv_string SourceRef {
                 default "";
                 on action validate call check_maximum_length 256;
-                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Source\.[^.]+|)$";
+                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Source\.[^.]+\.?)?$";
                 on action validate call check_is_object_ref { "'Device.Syslog.'" = "Syslog." };
                 on action write call set_object_ref;
                 on action destroy call destroy_object_ref;
@@ -61,7 +61,7 @@
             %persistent csv_string FilterRef {
                 default "";
                 on action validate call check_maximum_length 256;
-                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Filter\.[^.]+|)$";
+                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Filter\.[^.]+\.?)?$";
                 on action validate call check_is_object_ref { "'Device.Syslog.'" = "Syslog." };
                 on action write call set_object_ref;
                 on action destroy call destroy_object_ref;
@@ -77,7 +77,7 @@
             %persistent string TemplateRef {
                 default "";
                 on action validate call check_maximum_length 256;
-                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Template\.[^.]+|)$";
+                on action validate call csv_values_matches_regexp "^((Device\.)?Syslog\.Template\.[^.]+\.?)?$";
                 on action validate call check_is_object_ref { "'Device.Syslog.'" = "Syslog." };
                 on action write call set_object_ref;
                 on action destroy call destroy_object_ref;
@@ -133,6 +133,8 @@
                 * @version V1.0
                 */
                 %persistent string VendorLogFileRef {
+                    on action validate call csv_values_matches_regexp "^((Device\.)?DeviceInfo\.VendorLogFile\.[^.]+\.?)?$";
+                    on action write call set_object_ref_simple;
                 }
 
                 /**
@@ -201,7 +203,8 @@
                 */
                 %persistent string Certificate {
                     default "";
-                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[^.]+|)$";
+                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
+                    on action write call set_object_ref_simple;
                 }
 
                 /**

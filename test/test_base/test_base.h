@@ -67,6 +67,7 @@ void test_syslog_can_be_started_and_stopped(void** state);
 void test_syslog_can_be_disabled_and_enabled(void** state);
 void test_syslog_default_config_can_be_made(void** state);
 void test_syslog_basic_config_can_be_made(void** state);
+void test_syslog_can_handle_references_with_a_trailing_dot(void** state);
 void test_syslog_basic_network_config_can_be_changed(void** state);
 void test_syslog_basic_config_can_handle_invalid_logremotes(void** state);
 void test_syslog_basic_config_can_be_removed(void** state);

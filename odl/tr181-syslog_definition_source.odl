@@ -129,7 +129,8 @@
                 %persistent string Interface {
                     default "";
                     on action validate call check_maximum_length 256;
-                    on action validate call matches_regexp "^((Device\.)?(IP|Logical)\.Interface\.[^.]+\.?|)$";
+                    on action validate call matches_regexp "^((Device\.)?(IP|Logical)\.Interface\.([0-9a-zA-Z_-]+|\\[.*\\])\.?)?$";
+                    on action write call set_object_ref_simple;
                 }
 
                 /**
