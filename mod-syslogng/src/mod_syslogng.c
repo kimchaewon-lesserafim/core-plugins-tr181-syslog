@@ -171,8 +171,6 @@ static AMXM_CONSTRUCTOR syslogng_construct(void) {
 static AMXM_DESTRUCTOR syslogng_teardown(void) {
     syslogng_stop();
 
-    amxm_module_deregister(&syslogng.mod);
-
     syslogng.mod = NULL;
     syslogng.so = NULL;
     amxc_var_clean(&syslogng.config);
