@@ -1,3 +1,9 @@
+tr181-syslog (1.6.2) unstable; urgency=medium
+
+  * [TR181-Syslog] crash tr181-syslog
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 22 May 2024 21:10:59 +0000
+
 tr181-syslog (1.6.1) unstable; urgency=medium
 
   * FilterRef and SourceRef parameters under Syslog.Action.{i}. object are not accepting data model object path ending with dot

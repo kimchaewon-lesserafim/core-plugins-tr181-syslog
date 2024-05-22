@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.2 - 2024-05-22(21:10:59 +0000)
+
+### Fixes
+
+- [TR181-Syslog] crash tr181-syslog
+
 ## Release v1.6.1 - 2024-05-17(13:42:07 +0000)
 
 ### Fixes
