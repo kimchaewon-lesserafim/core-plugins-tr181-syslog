@@ -116,7 +116,13 @@ int syslogng_process_reload(void);
 
 int syslogng_process_validate_config(const char* config);
 
+int syslogng_process_control(const char* ctl_cmd, const syslogng_process_cmd_t* args);
+
 bool syslogng_process_is_running(void);
+
+size_t syslogng_process_cmd_lookup_end_offset(const syslogng_process_cmd_t* cmd);
+bool syslogng_process_cmd_add_at_offset(syslogng_process_cmd_t* cmd, const syslogng_process_cmd_t* args, size_t offset);
+bool syslogng_process_cmd_append(syslogng_process_cmd_t* cmd, const syslogng_process_cmd_t* args);
 
 #ifdef __cplusplus
 }

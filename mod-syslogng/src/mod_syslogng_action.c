@@ -209,8 +209,10 @@ static bool syslogng_action_populate(const char* id, amxc_var_t* action, amxc_va
 
     rv &= fprintf_success(fp, "\nlog {\n");
     rv &= syslogng_action_populate_sources(action, fp);
+    when_false_trace(rv, exit, INFO, "Action %s has no sources", id);
     syslogng_action_populate_filters(action, config, fp);
     rv &= syslogng_action_populate_destinations(action, fp);
+    when_false_trace(rv, exit, INFO, "Action %s has no destinations", id);
     rv &= fprintf_success(fp, "};\n");
 exit:
     return rv;

@@ -189,6 +189,33 @@ void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
     test_assert_file_line_count(TEST_FILE_OUT "_udp", 1);
 }
 
+void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
+    // GIVEN: a config (file_in => network_out) => (network_in => file_out)
+    config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_tls");
+    config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, false);
+
+    config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, false);
+    config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
+    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_tls");
+
+    config_add_action(&test_config, "test_action_1", true, "test_network_in", "test_file_out", NULL);
+    assert_int_equal(test_trigger_config_update(true, &test_config), 0);
+    sleep(1);
+
+    // Create network_out after network_in to avoid potential reconnect delays
+    config_add_action(&test_config, "test_action_2", true, "test_file_in", "test_network_out", NULL);
+    assert_int_equal(test_trigger_config_update(true, &test_config), 0);
+    sleep(1);
+
+
+    // WHEN: the input file is appended
+    test_append_str_to_file("User.Notice Hello tls world!", TEST_FILE_IN "_tls");
+
+    // THEN: the output file should contain our (templated) message
+    test_wait_for_file_line(TEST_FILE_OUT "_tls", "TEST_OUT Hello tls world!\n", 5000);
+    test_assert_file_line_count(TEST_FILE_OUT "_tls", 1);
+}
+
 void test_syslogng_can_filter_messages(UNUSED void** state) {
     // GIVEN: a config file_in => filter => file_out
     amxc_var_t* test_action = NULL;

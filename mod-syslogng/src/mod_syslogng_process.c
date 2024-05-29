@@ -108,6 +108,48 @@ static void syslogng_process_stopped(UNUSED const char* const sig_name,
                                      UNUSED const amxc_var_t* const data,
                                      UNUSED void* const priv);
 
+size_t syslogng_process_cmd_lookup_end_offset(const syslogng_process_cmd_t* cmd) {
+    size_t offset = 0;
+    when_null_trace(cmd, exit, ERROR, "No cmd provided");
+    for(; offset < (SYSLOG_PROCESS_CMD_LEN - 1); offset++) {
+        if((*cmd)[offset] == NULL) {
+            return offset;
+        }
+    }
+exit:
+    return offset;
+}
+
+bool syslogng_process_cmd_add_at_offset(syslogng_process_cmd_t* cmd, const syslogng_process_cmd_t* args, size_t offset) {
+    bool rv = false;
+
+    when_null_trace(cmd, exit, ERROR, "No cmd provided");
+    when_null_trace(args, exit, ERROR, "No args provided");
+
+    for(size_t i = 0; (offset + i) < (SYSLOG_PROCESS_CMD_LEN - 1 - 1); i++) {
+        (*cmd)[offset + i] = (*args)[i];
+        if((*args)[i] == NULL) {
+            rv = true;
+            break;
+        }
+    }
+    (*cmd)[SYSLOG_PROCESS_CMD_LEN - 1] = NULL;
+
+    when_false_trace(rv, exit, ERROR, "Failed add all cmd args: No space left");
+exit:
+    return rv;
+}
+
+bool syslogng_process_cmd_append(syslogng_process_cmd_t* cmd, const syslogng_process_cmd_t* args) {
+    bool rv = false;
+    when_null_trace(cmd, exit, ERROR, "No cmd provided");
+    when_null_trace(args, exit, ERROR, "No args provided");
+    size_t offset = syslogng_process_cmd_lookup_end_offset((const syslogng_process_cmd_t*) cmd);
+    rv = syslogng_process_cmd_add_at_offset(cmd, args, offset);
+exit:
+    return rv;
+}
+
 static void trace_cmd(syslogng_process_cmd_t* cmd, int rv) {
     ssize_t len = 256 - 1;
     char str[256] = {0};
@@ -257,14 +299,18 @@ exit:
     return res;
 }
 
-static int syslogng_process_control(const char* ctl_cmd) {
+int syslogng_process_control(const char* ctl_cmd, const syslogng_process_cmd_t* args) {
     int res = 0;
     int fd_stdout = 0;
     int fd_stderr = 0;
     amxp_subproc_t* ctl = NULL;
     syslogng_process_cmd_t cmd = {0};
-    memcpy(&cmd, syslogng_process.ctl.cmd, sizeof(syslogng_process_cmd_t));
+    syslogng_process_cmd_add_at_offset(&cmd, (const syslogng_process_cmd_t*) &syslogng_process.ctl.cmd, 0);
     cmd[1] = (char*) ctl_cmd;
+    if(args != NULL) {
+        when_false_trace(syslogng_process_cmd_append(&cmd, args),
+                         exit, ERROR, "Failed to add args to control command");
+    }
 
     when_null_trace(syslogng_process.main.proc, exit, WARNING, "syslog not started (ignore ctl %s)", ctl_cmd);
     when_false_trace(syslogng_process_is_running(), exit, ERROR, "syslog not running (ignore ctl %s)", ctl_cmd);
@@ -293,7 +339,7 @@ exit:
 
 int syslogng_process_reload(void) {
     SAH_TRACEZ_INFO(ME, "reloading syslog");
-    int res = syslogng_process_control("reload");
+    int res = syslogng_process_control("reload", NULL);
     if(res == 0) {
         syslogng_update_status("Enabled");
     } else {
@@ -309,7 +355,7 @@ int syslogng_process_validate_config(const char* config) {
     int fd_stderr = 0;
     amxp_subproc_t* validator = NULL;
     syslogng_process_cmd_t cmd = {0};
-    memcpy(&cmd, syslogng_process.validate.cmd, sizeof(syslogng_process_cmd_t));
+    syslogng_process_cmd_add_at_offset(&cmd, (const syslogng_process_cmd_t*) &syslogng_process.validate.cmd, 0);
     cmd[3] = (char*) config;
 
     res = amxp_subproc_new(&validator);

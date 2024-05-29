@@ -82,9 +82,9 @@
 #include "test_syslogng_setup_teardown.h"
 
 typedef struct {
+    bool applied;
     syslogng_process_cmd_t* cmd;
     syslogng_process_cmd_t args;
-    ssize_t args_offset;
 } test_syslogng_cmd_modifier_t;
 test_syslogng_cmd_modifier_t test_cmd_main = {
     .cmd = &syslogng_process.main.cmd,
@@ -95,7 +95,6 @@ test_syslogng_cmd_modifier_t test_cmd_main = {
         "-p", TEST_CONFIG_BASE_PATH ".pid",
         NULL
     },
-    .args_offset = -1,
 };
 test_syslogng_cmd_modifier_t test_cmd_ctl = {
     .cmd = &syslogng_process.ctl.cmd,
@@ -103,7 +102,6 @@ test_syslogng_cmd_modifier_t test_cmd_ctl = {
         "--control=" TEST_CONFIG_BASE_PATH ".ctl",
         NULL
     },
-    .args_offset = -1,
 };
 test_syslogng_cmd_modifier_t test_cmd_validate = {
     .cmd = &syslogng_process.validate.cmd,
@@ -111,7 +109,6 @@ test_syslogng_cmd_modifier_t test_cmd_validate = {
         "--no-caps",
         NULL
     },
-    .args_offset = -1,
 };
 
 static void copy_file(const char* source, const char* target) {
@@ -138,12 +135,12 @@ static void test_setup_syslogng_test_dir(void) {
         assert_non_null(1);     /* Real error */
     }
 
-    assert_int_equal(system("cp -d ../../../test/common/certificates/*.0 "CERTIFICATES_LOCATION "/"), 0);
-    copy_file("../../../test/common/certificates/ca.pem", CERTIFICATES_LOCATION "/ca.pem");
-    copy_file("../../../test/common/certificates/source.crt", CERTIFICATES_LOCATION "/source.crt");
-    copy_file("../../../test/common/certificates/source.key", CERTIFICATES_LOCATION "/source.key");
-    copy_file("../../../test/common/certificates/destination.crt", CERTIFICATES_LOCATION "/destination.crt");
-    copy_file("../../../test/common/certificates/destination.key", CERTIFICATES_LOCATION "/destination.key");
+    assert_int_equal(system("cp -d ../common/certificates/*.0 "CERTIFICATES_LOCATION "/"), 0);
+    copy_file("../common/certificates/ca.pem", CERTIFICATES_LOCATION "/ca.pem");
+    copy_file("../common/certificates/source.crt", CERTIFICATES_LOCATION "/source.crt");
+    copy_file("../common/certificates/source.key", CERTIFICATES_LOCATION "/source.key");
+    copy_file("../common/certificates/destination.crt", CERTIFICATES_LOCATION "/destination.crt");
+    copy_file("../common/certificates/destination.key", CERTIFICATES_LOCATION "/destination.key");
 }
 
 static void test_setup_syslogng_config(void) {
@@ -160,37 +157,18 @@ static void test_setup_syslogng_config(void) {
     };
 }
 
-static void calculate_original_cmd_offset(syslogng_process_cmd_t* cmd, ssize_t* offset) {
-    if(*offset >= 0) {
+static void apply_process_cmd_modifier(test_syslogng_cmd_modifier_t* modifier) {
+    if(modifier->applied) {
         return;
     }
-    for(ssize_t i = 0; (i + 1) < SYSLOG_PROCESS_CMD_LEN; i++) {
-        *offset = i;
-        if((*cmd)[i] == NULL) {
-            break;
-        }
-    }
-}
-
-static void append_process_command_args(test_syslogng_cmd_modifier_t* modifier) {
-    syslogng_process_cmd_t* cmd = modifier->cmd;
-    const syslogng_process_cmd_t* args = &modifier->args;
-    ssize_t* offset = &modifier->args_offset;
-
-    calculate_original_cmd_offset(cmd, offset);
-    for(size_t i = 0; (*offset + i + 1) < SYSLOG_PROCESS_CMD_LEN; i++) {
-        (*cmd)[*offset + i] = (*args)[i];
-        if((*args)[i] == NULL) {
-            break;
-        }
-    }
-    (*cmd)[SYSLOG_PROCESS_CMD_LEN - 1] = NULL;
+    assert_true(syslogng_process_cmd_append(modifier->cmd, &modifier->args));
+    modifier->applied = true;
 }
 
 static void test_setup_syslogng_proc_cmds(void) {
-    append_process_command_args(&test_cmd_main);
-    append_process_command_args(&test_cmd_ctl);
-    append_process_command_args(&test_cmd_validate);
+    apply_process_cmd_modifier(&test_cmd_main);
+    apply_process_cmd_modifier(&test_cmd_ctl);
+    apply_process_cmd_modifier(&test_cmd_validate);
 }
 
 int test_setup(UNUSED void** state) {
