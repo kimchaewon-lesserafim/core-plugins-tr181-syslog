@@ -1,0 +1,154 @@
+%define {
+    /**
+     * This object contains general information related to managing security features on the device.
+     *
+     * @version 1.0
+     */
+    object Security {
+        object Certificate[] {
+            /**
+            * The number of entries in the Certificate table.
+            * @version 1.0
+            */
+            counted with CertificateNumberOfEntries;
+
+            /**
+            * Enables or disables this certificate.
+            * @version 1.0
+            */
+            %read-only bool Enable = true;
+
+            /**
+            * The last modification time of this certificate.
+            * @version 1.0
+            */
+            datetime LastModif = "0001-01-01T00:00:00Z";
+
+            /**
+            * The Serial Number field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            string SerialNumber {
+                on action validate call check_maximum_length 64;
+                default "";
+            }
+
+            /**
+            * The Issuer field in an X.509 certificate, see [RFC5280];
+            * i.e. the Distinguished Name (DN) of the entity who has signed the certificate.
+            * @version 1.0
+            */
+            string Issuer {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+
+            /**
+            * The beginning of the certificate validity period;
+            * i.e. the Not Before field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            datetime NotBefore = "0001-01-01T00:00:00Z";
+
+            /**
+            * The end of the certificate validity period;
+            * i.e., the Not After field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            datetime NotAfter = "9999-12-31T23:59:59Z";
+
+            /**
+            * The Distinguished Name (DN) of the entity associated with the Public Key;
+            * i.e., the Subject field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            string Subject {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+
+            /**
+            * Comma-separated list (maximum number of characters 256) of strings.
+            * Each item is a DNS Name.
+            *
+            * The Subject Alternative Names extension field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            csv_string SubjectAlt {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+
+            /**
+            * The algorithm used in signing the certificate;
+            * i.e. the Signature Algorithm field in an X.509 certificate, see [RFC5280].
+            * @version 1.0
+            */
+            string SignatureAlgorithm {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+
+            /**
+            * Defines the File name where the certificate authority can be found.
+            * @version 1.0
+            */
+            %protected %read-only string CAFileName {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+
+            /**
+            * Defines the certificate authority key.
+            * @version 1.0
+            */
+            %protected %read-only string CAKey {
+                on action validate call check_maximum_length 1052;
+                default "";
+            }
+
+            /**
+            * Defines the path where the certificate authority can be found.
+            * @version 1.0
+            */
+            %protected %read-only string CAPath {
+                on action validate call check_maximum_length 256;
+                default "";
+            }
+        }
+
+        /**
+        * This directory will be used to search for certificates
+        * @version 1.0
+        */
+        %protected %read-only csv_string CertificateLocation = "/usr/share/ca-certificates,/etc/config/autocert";
+    }
+}
+
+
+
+%populate {
+    /**
+     * Populate dummy Security.Certificate
+     */
+    object Security {
+        object Certificate {
+            instance add(0) {
+                parameter 'CAFileName' = "cpe_root_ca.crt.pem";
+                parameter 'CAPath' = "/usr/share/ca-certificates";
+            }
+            instance add(0) {
+                parameter 'CAFileName' = "cpe_device.crt.pem";
+                parameter 'CAPath' = "/etc/config/autocert";
+            }
+            instance add(0) {
+                parameter 'CAFileName' = "cpe2_root_ca.pem";
+                parameter 'CAPath' = "/usr/share/ca-certificates";
+            }
+            instance add(0) {
+                parameter 'CAFileName' = "cpe2_device.crt.pem";
+                parameter 'CAPath' = "/etc/config/autocert";
+            }
+        }
+    }
+}

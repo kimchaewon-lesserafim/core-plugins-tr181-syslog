@@ -86,6 +86,10 @@ void test_check_file_last_line(const char* file_path, const char* expected_text,
                                int skip_characters);
 void test_wait_for_file_line(const char* file_path, const char* expected_text, int timeout);
 
-void test_trigger_wait_done(void* data);
+void _test_trigger_wait(const char* signal);
+#define test_trigger_wait(object) _test_trigger_wait("wait:" object)
+
+void _make_dm_available(const char* odl, const char* signal);
+#define make_dm_available(odl, object) _make_dm_available(odl, "wait:" object)
 
 #endif

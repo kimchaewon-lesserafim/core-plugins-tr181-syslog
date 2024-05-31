@@ -85,7 +85,8 @@ int main(void) {
         cmocka_unit_test_prestate_setup_teardown(test_syslog_ip_config_can_be_loaded_later,
                                                  test_setup, test_teardown, (&(test_setup_teardown_t) {
             .app_start = true,
-            .load_ip = false,
+            .load_netmodel = false,
+            .load_security = false,
         })),
         cmocka_unit_test_setup_teardown(test_syslog_reloads_if_hostname_changed, test_setup, test_teardown),
     };

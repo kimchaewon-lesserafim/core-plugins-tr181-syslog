@@ -241,12 +241,9 @@ void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
     test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic_without_network");
 
     // Load NetModel.Intf. somewhere after start to simulate boot order availability
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
-    amxut_dm_load_odl("../odl/test_ip.odl");
     test_mod_dummy_expect_config_update();
-    test_trigger_wait_done(NULL);
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
-    amxut_bus_handle_events();
+    make_dm_available("../odl/test_netmodel.odl", "NetModel.");
+    make_dm_available("../odl/test_security.odl", "Security.");
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());

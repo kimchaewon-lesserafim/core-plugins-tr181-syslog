@@ -95,6 +95,7 @@ typedef struct {
     amxm_module_t* mod;
     syslog_statuses_t status;
     bool network_available;
+    bool security_available;
 } syslog_t;
 static syslog_t syslog = {.mod = NULL, .status = {.updated = true, .controller = NULL}};
 
@@ -172,6 +173,18 @@ bool syslog_network_is_available(void) {
     return syslog.network_available;
 }
 
+bool syslog_security_is_available(void) {
+    return syslog.security_available;
+}
+
+static void syslog_dependencies_update(void) {
+    when_false(syslog.network_available, exit);
+    when_false(syslog.security_available, exit);
+    syslog_update();
+exit:
+    return;
+}
+
 static void syslog_network_turned_available(UNUSED const char* const event_name,
                                             UNUSED const amxc_var_t* const event_data,
                                             UNUSED void* const priv) {
@@ -181,12 +194,30 @@ static void syslog_network_turned_available(UNUSED const char* const event_name,
     }
     syslog.network_available = true;
 
-    syslog_update();
+    syslog_dependencies_update();
 }
 
-static void syslog_network_async_wait_till_available(void) {
-    amxp_slot_connect(NULL, "wait:done", NULL, syslog_network_turned_available, NULL);
-    amxb_wait_for_object("NetModel.Intf.");
+static void syslog_security_turned_available(UNUSED const char* const event_name,
+                                             UNUSED const amxc_var_t* const event_data,
+                                             UNUSED void* const priv) {
+    if(!syslog.security_available) {
+        SAH_TRACEZ_INFO(ME, "security available");
+    }
+    syslog.security_available = true;
+
+    syslog_dependencies_update();
+}
+
+static void syslog_dependencies_start_watching_availability(void) {
+    amxp_slot_connect_filtered(NULL, "^wait:NetModel\\.", NULL, syslog_network_turned_available, NULL);
+    amxb_wait_for_object("NetModel.");
+    amxp_slot_connect_filtered(NULL, "^wait:Security\\.", NULL, syslog_security_turned_available, NULL);
+    amxb_wait_for_object("Security.");
+}
+
+static void syslog_dependencies_stop_watching_availability(void) {
+    amxp_slot_disconnect_all(syslog_network_turned_available);
+    amxp_slot_disconnect_all(syslog_security_turned_available);
 }
 
 int syslog_init(void) {
@@ -198,7 +229,7 @@ int syslog_init(void) {
     amxm_module_add_function(syslog.mod, "controller-status", syslog_set_controller_status);
     when_failed_trace(rv, exit, ERROR, "failed to add set controller status syslog function");
 
-    syslog_network_async_wait_till_available();
+    syslog_dependencies_start_watching_availability();
 exit:
     SAH_TRACEZ_OUT(ME);
     return rv;
@@ -207,6 +238,8 @@ exit:
 int syslog_teardown(void) {
     SAH_TRACEZ_IN(ME);
     int rv = -1;
+    syslog_dependencies_stop_watching_availability();
+
     syslog_controller_unload();
     rv = amxm_module_deregister(&syslog.mod);
     when_failed_trace(rv, exit, ERROR, "failed to deregister syslog as module");
@@ -217,6 +250,7 @@ int syslog_teardown(void) {
         netmodel_cleanup();
     }
     syslog.network_available = false;
+    syslog.security_available = false;
 exit:
     SAH_TRACEZ_OUT(ME);
     return rv;

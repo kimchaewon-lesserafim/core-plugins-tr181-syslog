@@ -126,6 +126,7 @@ int syslog_teardown(void);
 syslog_object_ref_t syslog_object_get_ref(amxd_object_t* obj);
 
 bool syslog_network_is_available(void);
+bool syslog_security_is_available(void);
 
 #ifdef __cplusplus
 }

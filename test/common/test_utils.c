@@ -189,6 +189,14 @@ void test_wait_for_file_line(const char* file_path, const char* expected_text, i
     fail_msg("file: %s doesn't contain %s", file_path, expected_text);
 }
 
-void test_trigger_wait_done(void* data) {
-    amxp_sigmngr_trigger_signal(NULL, "wait:done", data);
+void _test_trigger_wait(const char* signal) {
+    amxp_sigmngr_emit_signal(NULL, signal, NULL);
+}
+
+void _make_dm_available(const char* odl, const char* signal) {
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
+    amxut_dm_load_odl(odl);
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
+    amxp_sigmngr_emit_signal(NULL, signal, NULL);
+    amxut_bus_handle_events();
 }

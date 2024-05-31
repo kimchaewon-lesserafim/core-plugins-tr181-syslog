@@ -1,0 +1,10 @@
+%define {
+    object NetModel {
+        object Intf[] {
+
+        }
+    }
+}
+
+%populate {
+}

@@ -96,7 +96,8 @@
 
 static test_setup_teardown_t test_default_state = {
     .app_start = true,
-    .load_ip = true,
+    .load_netmodel = true,
+    .load_security = true,
 };
 
 int test_setup(void** state) {
@@ -118,29 +119,41 @@ int test_setup(void** state) {
     amxut_resolve_function("syslog_source_network_cleanup", _syslog_source_network_cleanup);
     amxut_resolve_function("Reload", _Reload);
 
+    amxp_sigmngr_add_signal(NULL, "wait:done");
+
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
     amxut_dm_load_odl("../odl/tr181-syslog.odl");
-    if(test_state->load_ip) {
-        amxut_dm_load_odl("../odl/test_ip.odl");
-    }
     amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
 
-    amxp_sigmngr_add_signal(NULL, "wait:done");
+    assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
+    test_mod_dummy_init();
 
     if(test_state->app_start) {
         test_mod_dummy_expect_config_update();
         amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:start", NULL);
     }
-    assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
-    test_mod_dummy_init();
-
     amxut_bus_handle_events();
 
-    if(test_state->load_ip) {
+    if(test_state->load_netmodel && test_state->load_security) {
         test_mod_dummy_expect_config_update();
-        test_trigger_wait_done(NULL);
     }
-
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
+    if(test_state->load_netmodel) {
+        amxut_dm_load_odl("../odl/test_netmodel.odl");
+    }
+    if(test_state->load_security) {
+        amxut_dm_load_odl("../odl/test_security.odl");
+    }
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
+    if(test_state->load_netmodel) {
+        test_trigger_wait("NetModel.");
+    }
+    if(test_state->load_security) {
+        test_trigger_wait("Security.");
+    }
+    if(test_state->load_netmodel || test_state->load_security) {
+        test_trigger_wait("done");
+    }
     amxut_bus_handle_events();
 
     assert_true(syslog_controller_is_running());

@@ -65,7 +65,8 @@
 
 typedef struct {
     bool app_start;
-    bool load_ip;
+    bool load_netmodel;
+    bool load_security;
 } test_setup_teardown_t;
 
 int test_setup(void** state);
