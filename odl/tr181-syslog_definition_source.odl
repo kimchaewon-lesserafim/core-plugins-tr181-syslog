@@ -143,17 +143,56 @@
                 /**
                 * The protocol to be used for receiving syslog information.
                 *
-                * TLS is not implemented yet.
-                *
                 * @version V1.0
                 */
                 %persistent string Protocol {
                     default "UDP";
                     on action validate call check_enum [
                         "TCP",
-                        "UDP"
+                        "UDP",
+                        "TLS"
                     ];
                 }
+
+                /**
+                * Certificate that must be used by the syslog service.
+                * Only applicable when Protocol is set to TLS
+                *
+                * The value MUST be the Path Name of a row in the "Security.Certificate." table.
+                *
+                * @version V1.0
+                */
+                %persistent string '${prefix_}Certificate' {
+                    default "";
+                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
+                    on action write call set_object_ref_simple;
+                }
+
+                /**
+                * CA certificate that must be used by the syslog service to validate the remote syslog server certificate.
+                *
+                * The value MUST be the Path Name of a row in the "Security.Certificate." table.
+                *
+                * @version V1.0
+                */
+                %persistent string '${prefix_}CACertificate' {
+                    default "";
+                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
+                    on action write call set_object_ref_simple;
+                }
+
+                /**
+                * Ensures authentic and secure connections by validating entity credentials such as certificates or tokens.
+                * Only applicable when Protocol is set to TLS
+                *
+                * In order to validate a certificate, the entire certificate chain,
+                * including the CA certificate, must be valid.
+                *
+                * If any certificate in the chain is found to be invalid, the syslog service must reject the connection.
+                *
+                * @version V1.0
+                */
+                %persistent bool '${prefix_}PeerVerify' = false;
             }
         }
     }

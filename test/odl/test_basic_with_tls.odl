@@ -7,7 +7,10 @@
                     parameter 'Enable' = true;
                     parameter 'Interface' = "Device.Logical.Interface.1";
                     parameter 'Port' = 8514;
-                    parameter 'Protocol' = "UDP";
+                    parameter 'Protocol' = "TLS";
+                    parameter 'Certificate' = "Security.Certificate.4.";
+                    parameter 'CACertificate' = "Security.Certificate.3.";
+                    parameter 'PeerVerify' = true;
                 }
 			}
 		}

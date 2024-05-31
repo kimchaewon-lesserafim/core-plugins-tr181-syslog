@@ -83,6 +83,7 @@
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
+#include "tr181-syslog_config_tls.h"
 #include "tr181-syslog_config_source.h"
 
 typedef struct {
@@ -209,13 +210,39 @@ amxd_status_t _syslog_source_network_cleanup(amxd_object_t* object,
     return amxd_status_ok;
 }
 
+static bool syslog_config_source_network_parse_tls(amxd_object_t* network, const char* src_id, amxc_var_t* tls) {
+    bool rv = false;
+    const char* certificate = GET_CHAR(amxd_object_get_param_value(network, syslog_get_prefixed_name("Certificate")), NULL);
+    const char* ca_certificate = GET_CHAR(amxd_object_get_param_value(network, syslog_get_prefixed_name("CACertificate")), NULL);
+    bool peer_verify = amxd_object_get_bool(network, syslog_get_prefixed_name("PeerVerify"), NULL);
+
+    when_null_trace(tls, exit, ERROR, "");
+    amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
+
+    if(!EMPTY_STRING(certificate)) {
+        when_false_trace(syslog_config_tls_parse_certificate(certificate, amxc_var_add_new_key(tls, "certificate")),
+                         exit, ERROR, "Failed to parse source %s certificate: %s", src_id, certificate);
+    }
+
+    if(!EMPTY_STRING(ca_certificate)) {
+        when_false_trace(syslog_config_tls_parse_certificate(ca_certificate, amxc_var_add_new_key(tls, "ca_certificate")),
+                         exit, ERROR, "Failed to parse source %s CA certificate: %s", src_id, ca_certificate);
+    }
+
+    amxc_var_add_key(bool, tls, "verify", peer_verify);
+
+    rv = true;
+exit:
+    return rv;
+}
+
 static bool add_source_network_endpoint(amxd_object_t* network, const char* src_id, amxc_var_t* endpoints) {
     SAH_TRACEZ_IN(ME);
     bool rv = false;
-    const char* protocol = GET_CHAR(amxd_object_get_param_value(network, "Protocol"), NULL);
-    uint16_t port = amxd_object_get_uint16_t(network, "Port", NULL);
-    amxc_var_t* endpoint = NULL;
     amxc_var_t* interface = network_lookup_interface(network, src_id);
+    uint16_t port = amxd_object_get_uint16_t(network, "Port", NULL);
+    const char* protocol = GET_CHAR(amxd_object_get_param_value(network, "Protocol"), NULL);
+    amxc_var_t* endpoint = NULL;
 
     when_null(interface, exit);
     when_str_empty_trace(protocol, exit, WARNING, "source %s network missing protocol", src_id);
@@ -226,6 +253,11 @@ static bool add_source_network_endpoint(amxd_object_t* network, const char* src_
     amxc_var_set_key(endpoint, "interface", interface, AMXC_VAR_FLAG_COPY);
     amxc_var_add_key(uint16_t, endpoint, "port", port);
     amxc_var_add_key(cstring_t, endpoint, "protocol", protocol);
+
+    if(strcmp(protocol, "TLS") == 0) {
+        when_false_trace(syslog_config_source_network_parse_tls(network, src_id, amxc_var_add_new_key(endpoint, "tls")),
+                         exit, ERROR, "Failed to parse source %s TLS settings", src_id);
+    }
 
     rv = true;
 exit:

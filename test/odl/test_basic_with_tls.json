@@ -55,12 +55,25 @@
             "facility": "All",
             "endpoints": [
                 {
-                    "protocol": "UDP",
+                    "protocol": "TLS",
                     "type": "network",
                     "interface": {
                         "name": "lo"
                     },
-                    "port": 8514
+                    "port": 8514,
+                    "tls": {
+                        "certificate": {
+                            "enabled": true,
+                            "file": "cpe2_device.crt.pem",
+                            "dir": "/etc/config/autocert"
+                        },
+                        "ca_certificate": {
+                            "enabled": true,
+                            "file": "cpe2_root_ca.pem",
+                            "dir": "/usr/share/ca-certificates"
+                        },
+                        "verify": true
+                    }
                 }
             ],
             "severity": "All"
