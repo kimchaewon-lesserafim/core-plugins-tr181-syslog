@@ -85,13 +85,6 @@
 #define ACTION_PRINTF_FMT "Action" OBJECT_REF_PRINTF_FMT
 #define ACTION_PRINTF_ARG(act) OBJECT_REF_PRINTF_ARG(act)
 
-typedef struct {
-    amxc_string_t* log_remote_status_name;
-} syslog_config_action_t;
-static syslog_config_action_t syslog_config_action = {
-    .log_remote_status_name = NULL,
-};
-
 static const char* syslog_config_ref_clip_prefix(const char* ref) {
     SAH_TRACEZ_IN(ME);
     const char* const device_prefix = "Device.";
@@ -116,7 +109,7 @@ static void syslog_config_action_set_logremote_status(amxd_object_t* act_inst, c
     remote = amxd_object_get_child(act_inst, "LogRemote");
     when_null_trace(remote, exit, ERROR, "Failed to get actions LogRemote");
 
-    status_name = syslog_get_prefixed_name(&(syslog_config_action.log_remote_status_name), "Status");
+    status_name = syslog_get_prefixed_name("Status");
     when_str_empty_trace(status_name, exit, ERROR, "Failed to get '${prefix_}Status'");
 
     when_failed_trace(amxd_trans_select_object(&trans, remote), exit, ERROR, "Failed to select transaction object");
@@ -343,11 +336,4 @@ bool syslog_config_action_parse(amxc_var_t* config) {
     res = syslog_config_parse_instances("Action", syslog_config_action_parse_instance, config);
     SAH_TRACEZ_OUT(ME);
     return res;
-}
-
-void syslog_config_action_clean(void) {
-    if(syslog_config_action.log_remote_status_name != NULL) {
-        amxc_string_delete(&(syslog_config_action.log_remote_status_name));
-        syslog_config_action.log_remote_status_name = NULL;
-    }
 }

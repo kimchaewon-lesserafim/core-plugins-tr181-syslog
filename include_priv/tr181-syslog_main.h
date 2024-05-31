@@ -94,7 +94,7 @@ amxd_dm_t* PRIVATE syslog_get_dm(void);
 amxo_parser_t* PRIVATE syslog_get_parser(void);
 
 const char* syslog_get_prefix(void);
-const char* syslog_get_prefixed_name(amxc_string_t** full_name, const char* base_name);
+const char* syslog_get_prefixed_name(const char* base_name);
 
 #ifdef __cplusplus
 }

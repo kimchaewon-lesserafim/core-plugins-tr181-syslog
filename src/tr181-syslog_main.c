@@ -83,6 +83,7 @@ typedef struct _syslog_app {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
     const char* prefix;
+    amxc_var_t prefixed_name_cache;
 } syslog_app_t;
 
 /**********************************************************
@@ -122,21 +123,33 @@ exit:
     return app.prefix;
 }
 
-const char* syslog_get_prefixed_name(amxc_string_t** name_builder, const char* base_name) {
-    const char* prefix = NULL;
+static amxc_var_t* syslog_build_cached_prefixed_name(const char* base_name) {
+    const char* prefix = syslog_get_prefix();
+    const char* prefixed_name = NULL;
+    amxc_var_t* value = NULL;
+    amxc_string_t builder;
+
+    amxc_string_init(&builder, 0);
+    amxc_string_setf(&builder, "%s%s", prefix, base_name);
+
+    prefixed_name = amxc_string_get(&builder, 0);
+    value = amxc_var_add_new_key(&app.prefixed_name_cache, base_name);
+    amxc_var_set(cstring_t, value, prefixed_name);
+
+    amxc_string_clean(&builder);
+    return value;
+}
+
+const char* syslog_get_prefixed_name(const char* base_name) {
+    amxc_var_t* value = NULL;
     const char* prefixed_name = NULL;
 
     when_str_empty_trace(base_name, exit, ERROR, "base_name empty");
-
-    prefixed_name = base_name;
-    when_null_trace(name_builder, exit, ERROR, "no name builder provided");
-
-    if(*name_builder == NULL) {
-        prefix = syslog_get_prefix();
-        amxc_string_new(name_builder, strlen(prefix) + strlen(base_name));
-        amxc_string_setf(*name_builder, "%s%s", prefix, base_name);
+    value = amxc_var_get_key(&app.prefixed_name_cache, base_name, AMXC_VAR_FLAG_DEFAULT);
+    if(value == NULL) {
+        value = syslog_build_cached_prefixed_name(base_name);
     }
-    prefixed_name = amxc_string_get(*name_builder, 0);
+    prefixed_name = GET_CHAR(value, NULL);
 exit:
     return prefixed_name;
 }
@@ -151,10 +164,13 @@ int _syslog_main(int reason,
             .dm = dm,
             .parser = parser,
         };
+        amxc_var_init(&app.prefixed_name_cache);
+        amxc_var_set_type(&app.prefixed_name_cache, AMXC_VAR_ID_HTABLE);
         rv = syslog_init();
         break;
     case AMXO_STOP:
         rv = syslog_teardown();
+        amxc_var_clean(&app.prefixed_name_cache);
         app = (syslog_app_t) {
             .dm = NULL,
             .parser = NULL,
