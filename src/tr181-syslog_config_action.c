@@ -80,6 +80,7 @@
 #include "tr181-syslog.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
+#include "tr181-syslog_config_tls.h"
 #include "tr181-syslog_config_action.h"
 
 #define ACTION_PRINTF_FMT "Action" OBJECT_REF_PRINTF_FMT
@@ -223,8 +224,12 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     const char* address = NULL;
     const char* protocol = NULL;
     const char* dest_id_str = NULL;
+    const char* certificate = NULL;
+    const char* ca_certificate = NULL;
     uint16_t port = 0;
+    bool tls_verify = false;
     amxc_var_t* dest = NULL;
+    amxc_var_t* tls = NULL;
     amxc_string_t dest_id;
     amxc_string_init(&dest_id, 0);
 
@@ -235,6 +240,13 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     protocol = GET_CHAR(amxd_object_get_param_value(logremote, "Protocol"), NULL);
     when_str_empty_trace(protocol, exit, WARNING, ACTION_PRINTF_FMT " has no valid protocol",
                          ACTION_PRINTF_ARG(act));
+
+    if(strcmp(protocol, "TLS") == 0) {
+        when_false_status(syslog_security_is_available(), exit, rv = true);
+        tls_verify = amxd_object_get_bool(logremote, "PeerVerify", NULL);
+        certificate = GET_CHAR(amxd_object_get_param_value(logremote, "Certificate"), NULL);
+        ca_certificate = GET_CHAR(amxd_object_get_param_value(logremote, syslog_get_prefixed_name("CACertificate")), NULL);
+    }
 
     port = amxd_object_get_uint16_t(logremote, "Port", NULL);
     when_false_trace(port != 0, exit, ERROR, "Port can't be 0");
@@ -253,8 +265,19 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     }
 
     if(strcmp(protocol, "TLS") == 0) {
-        amxc_var_add_key(cstring_t, dest, "cert", GET_CHAR(amxd_object_get_param_value(logremote, "Certificate"), NULL));
-        amxc_var_add_key(bool, dest, "verify", amxd_object_get_bool(logremote, "PeerVerify", NULL));
+        tls = amxc_var_add_new_key(dest, "tls");
+        amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(bool, tls, "verify", tls_verify);
+
+        if(!EMPTY_STRING(certificate)) {
+            when_false_trace(syslog_config_tls_parse_certificate(certificate, amxc_var_add_new_key(tls, "certificate")),
+                             exit, ERROR, "Failed to parse certificate: %s", certificate);
+        }
+
+        if(!EMPTY_STRING(ca_certificate)) {
+            when_false_trace(syslog_config_tls_parse_certificate(ca_certificate, amxc_var_add_new_key(tls, "ca_certificate")),
+                             exit, ERROR, "Failed to parse CA certificate: %s", ca_certificate);
+        }
     }
 
     amxc_var_add(cstring_t, act_dest, dest_id_str);

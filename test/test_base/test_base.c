@@ -186,6 +186,18 @@ void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
     assert_true(syslog_controller_is_running());
 }
 
+void test_syslog_basic_config_with_tls_can_be_made(UNUSED void** state) {
+    test_mod_dummy_expect_config_update();
+    amxut_dm_load_odl("../odl/test_basic_with_tls.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    test_mod_dummy_config_equals("../odl/test_basic_with_tls.json", "basic");
+}
+
 void test_syslog_basic_config_can_handle_invalid_logremotes(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
     amxut_dm_load_odl("../odl/test_basic.odl");

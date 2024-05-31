@@ -181,15 +181,14 @@
                 /**
                 * Protocol to be used to deliver the syslog messages to the remote server.
                 *
-                * TLS is not implemented yet.
-                *
                 * @version V1.0
                 */
                 %persistent string Protocol {
                     default "UDP";
                     on action validate call check_enum [
                         "TCP",
-                        "UDP"
+                        "UDP",
+                        "TLS"
                     ];
                 }
 
@@ -202,6 +201,19 @@
                 * @version V1.0
                 */
                 %persistent string Certificate {
+                    default "";
+                    on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
+                    on action write call set_object_ref_simple;
+                }
+
+                /**
+                * CA certificate that must be used by the syslog service to validate the remote syslog server certificate.
+                *
+                * The value MUST be the Path Name of a row in the "Security.Certificate." table.
+                *
+                * @version V1.0
+                */
+                %persistent string '${prefix_}CACertificate' {
                     default "";
                     on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
                     on action write call set_object_ref_simple;
