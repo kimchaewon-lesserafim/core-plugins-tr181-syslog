@@ -34,7 +34,8 @@
                 "certificate": {
                     "enabled": true,
                     "file": "cpe_device.crt.pem",
-                    "dir": "/etc/config/autocert"
+                    "dir": "/etc/config/autocert",
+                    "key": "cpe_device.key.pem"
                 },
                 "ca_certificate": {
                     "enabled": true,
@@ -65,6 +66,7 @@
                         "certificate": {
                             "enabled": true,
                             "file": "cpe2_device.crt.pem",
+                            "key": "cpe2_device.key.pem",
                             "dir": "/etc/config/autocert"
                         },
                         "ca_certificate": {

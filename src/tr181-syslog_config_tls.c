@@ -90,7 +90,25 @@ typedef struct {
 } security_certificate_t;
 static security_certificate_t security_certificate_zeroed;
 
-bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_cert) {
+static bool syslog_config_tls_parse_private_certificate(amxc_var_t* cfg_cert, const char* cert_file) {
+    bool rv = false;
+    int replacements = 0;
+    amxc_string_t key_file;
+
+    amxc_string_init(&key_file, 0);
+    amxc_string_set(&key_file, cert_file);
+
+    replacements = amxc_string_replace(&key_file, ".crt", ".key", 2);
+    when_false_trace(replacements == 1, exit, ERROR, "Not a know certificate extension to get key from: %s %d", cert_file, replacements);
+
+    amxc_var_push(amxc_string_t, amxc_var_add_new_key(cfg_cert, "key"), &key_file);
+    rv = true;
+exit:
+    amxc_string_clean(&key_file);
+    return rv;
+}
+
+bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_cert, syslog_config_tls_certificate_type_t type) {
     bool rv = false;
     int res = -1;
     amxb_bus_ctx_t* bus_ctx = amxb_be_who_has("Security.");
@@ -126,6 +144,10 @@ bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_c
     amxc_var_add_key(bool, cfg_cert, "enabled", cert.enabled);
     amxc_var_add_key(cstring_t, cfg_cert, "dir", cert.dir);
     amxc_var_add_key(cstring_t, cfg_cert, "file", cert.file);
+
+    if(type == SYSLOG_TLS_CERT_PRIVATE) {
+        when_false(syslog_config_tls_parse_private_certificate(cfg_cert, cert.file), exit);
+    }
 
     rv = true;
 exit:

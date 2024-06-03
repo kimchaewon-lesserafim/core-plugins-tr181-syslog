@@ -71,7 +71,12 @@ extern "C"
 #include <stdio.h>
 #include <amxd/amxd_object.h>
 
-bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_cert);
+typedef enum {
+    SYSLOG_TLS_CERT_PRIVATE,
+    SYSLOG_TLS_CERT_PUBLIC
+} syslog_config_tls_certificate_type_t;
+
+bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_cert, syslog_config_tls_certificate_type_t type);
 
 #ifdef __cplusplus
 }

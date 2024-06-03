@@ -84,7 +84,6 @@ typedef struct {
     const char* cert;
     const char* key;
     const char* dir;
-    amxc_string_t* key_builder;
 } syslogng_network_tls_certificate_t;
 
 typedef struct {
@@ -96,35 +95,17 @@ typedef struct {
 
 static syslogng_network_tls_t tls_zeroed;
 
-static bool syslogng_network_tls_certificate_set_key(syslogng_network_tls_t* tls) {
-    bool rv = false;
-    int replacements = 0;
-
-    amxc_string_new(&tls->certificate.key_builder, 0);
-    amxc_string_set(tls->certificate.key_builder, tls->certificate.cert);
-
-    replacements = amxc_string_replace(tls->certificate.key_builder, ".crt", ".key", 2);
-    when_false_trace(replacements == 1, exit, ERROR, "Not a know extension to replace: %s %d", tls->certificate.cert, replacements);
-
-    tls->certificate.key = amxc_string_get(tls->certificate.key_builder, 0);
-    rv = true;
-exit:
-    return rv;
-}
-
-static bool syslogng_network_tls_certificate_parse(amxc_var_t* certificate, syslogng_network_tls_t* tls) {
+static bool syslogng_network_tls_private_certificate_parse(amxc_var_t* certificate, syslogng_network_tls_t* tls) {
     bool rv = false;
     tls->certificate.enabled = GET_BOOL(certificate, "enabled");
     tls->certificate.dir = GET_CHAR(certificate, "dir");
     tls->certificate.cert = GET_CHAR(certificate, "file");
+    tls->certificate.key = GET_CHAR(certificate, "key");
 
     when_false_status(tls->certificate.enabled, exit, rv = true);
 
     when_str_empty_trace(tls->certificate.dir, exit, ERROR, "Missing certificate dir");
     when_str_empty_trace(tls->certificate.cert, exit, ERROR, "Missing certificate file");
-
-    when_false_trace(syslogng_network_tls_certificate_set_key(tls),
-                     exit, ERROR, "Failed to interpret key from certificate file");
     when_str_empty_trace(tls->certificate.key, exit, ERROR, "Missing certificate key file");
 
     rv = true;
@@ -148,7 +129,7 @@ static bool syslogng_network_tls_parse(amxc_var_t* network, syslogng_network_tls
 
     certificate = GET_ARG(network_tls, "certificate");
     if(certificate != NULL) {
-        when_false_trace(syslogng_network_tls_certificate_parse(certificate, tls), exit, ERROR, "Failed to parse TLS certificate");
+        when_false_trace(syslogng_network_tls_private_certificate_parse(certificate, tls), exit, ERROR, "Failed to parse TLS certificate");
     }
 
     ca_certificate = GET_ARG(network_tls, "ca_certificate");
@@ -174,12 +155,6 @@ static void syslogng_network_tls_populate(syslogng_network_tls_t* tls, FILE* fil
         fprintf(file, "\t\t\tpeer-verify(no)\n");
     }
     fprintf(file, "\t\t)\n");
-}
-
-static void syslogng_network_tls_clean(syslogng_network_tls_t* tls) {
-    if(tls->certificate.key_builder != NULL) {
-        amxc_string_delete(&tls->certificate.key_builder);
-    }
 }
 
 bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file) {
@@ -217,6 +192,5 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file
     }
 
 exit:
-    syslogng_network_tls_clean(&tls);
     return rv;
 }
