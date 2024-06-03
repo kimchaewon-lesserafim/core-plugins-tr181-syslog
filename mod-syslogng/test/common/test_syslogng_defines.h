@@ -67,6 +67,7 @@
 #define TEST_CONFIG_BASE_PATH TEST_BASE_DIR "/etc/syslog-ng"
 
 #define CERTIFICATES_LOCATION  TEST_BASE_DIR "/certificates"
+#define CERTIFICATES_CA_LOCATION  TEST_BASE_DIR "/certificates/ca"
 #define LOCAL_SOURCE_FILE      TEST_BASE_DIR "/localsource"
 #define LOCAL_DESTINATION_FILE TEST_BASE_DIR "/localdestination"
 

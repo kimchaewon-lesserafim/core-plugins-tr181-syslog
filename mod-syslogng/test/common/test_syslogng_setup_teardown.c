@@ -111,36 +111,13 @@ test_syslogng_cmd_modifier_t test_cmd_validate = {
     },
 };
 
-static void copy_file(const char* source, const char* target) {
-    FILE* source_file = NULL;
-    FILE* target_file = NULL;
-    int c;
-
-    source_file = fopen(source, "r");
-    target_file = fopen(target, "w");
-    assert_non_null(source_file);
-    assert_non_null(target_file);
-
-    while((c = fgetc(source_file)) != EOF) {
-        fputc(c, target_file);
-    }
-
-    fclose(source_file);
-    fclose(target_file);
-}
-
 static void test_setup_syslogng_test_dir(void) {
     int mkdir_result = mkdir(CERTIFICATES_LOCATION, S_IRWXU);
     if(mkdir_result && (errno != EEXIST)) {
         assert_non_null(1);     /* Real error */
     }
 
-    assert_int_equal(system("cp -d ../common/certificates/*.0 "CERTIFICATES_LOCATION "/"), 0);
-    copy_file("../common/certificates/ca.pem", CERTIFICATES_LOCATION "/ca.pem");
-    copy_file("../common/certificates/source.crt", CERTIFICATES_LOCATION "/source.crt");
-    copy_file("../common/certificates/source.key", CERTIFICATES_LOCATION "/source.key");
-    copy_file("../common/certificates/destination.crt", CERTIFICATES_LOCATION "/destination.crt");
-    copy_file("../common/certificates/destination.key", CERTIFICATES_LOCATION "/destination.key");
+    assert_int_equal(system("cp -dr ../common/certificates/{ca,source,destination}* "CERTIFICATES_LOCATION "/"), 0);
 }
 
 static void test_setup_syslogng_config(void) {

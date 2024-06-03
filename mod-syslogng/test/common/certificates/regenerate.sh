@@ -44,30 +44,36 @@ subjectKeyIdentifier=hash
 
 [alt_names]
 IP.1=127.0.0.1
+DNS.1=localhost
 
 EOS
 }
 
 generate_root_ca() {
-    ROOT_KEY="ca.key"
-    ROOT_CERT="ca.pem"
-    local ROOT_CONF="ca.cnf"
-    ROOT_SERIAL="ca.srl"
+    ROOT_KEY="root.key"
+    ROOT_CERT="root.pem"
+    local ROOT_CONF="root.cnf"
+    ROOT_SERIAL="root.srl"
+    CA_DIR="ca"
 
-    generate_root_conf "${ROOT_CONF}" "SoftAtHome"
+    mkdir -p "${CA_DIR}"
+    (
+        cd "${CA_DIR}"
+        generate_root_conf "${ROOT_CONF}" "SoftAtHome"
 
-    openssl req -x509 -nodes \
-            -days 5000 \
-            -config ${ROOT_CONF} \
-            -keyout ${ROOT_KEY} \
-            -out ${ROOT_CERT}
+        openssl req -x509 -nodes \
+                -days 5000 \
+                -config ${ROOT_CONF} \
+                -keyout ${ROOT_KEY} \
+                -out ${ROOT_CERT}
 
-    ROOT_HASH="$(openssl x509 -hash -in ${ROOT_CERT} -noout)"
+        ROOT_HASH="$(openssl x509 -hash -in ${ROOT_CERT} -noout)"
 
-    rm -f *.0
-    ln -s "${ROOT_CERT}" "${ROOT_HASH}.0"
+        rm -f *.0
+        ln -sf "${ROOT_CERT}" "${ROOT_HASH}.0"
 
-    rm ${ROOT_CONF}
+        rm ${ROOT_CONF}
+    )
 }
 
 create_sub_config() {
@@ -101,6 +107,7 @@ subjectAltName = @alt_names
 
 [alt_names]
 IP.1=127.0.0.1
+DNS.1=localhost
 
 EOS
 }
@@ -120,7 +127,7 @@ generate_sub_cert() {
     openssl x509 -req \
             -days 5000 \
             -in ${SUB_CSR} \
-            -CA ${ROOT_CERT} -CAkey ${ROOT_KEY} -CAcreateserial \
+            -CA "${CA_DIR}/${ROOT_CERT}" -CAkey "${CA_DIR}/${ROOT_KEY}" -CAcreateserial \
             -extensions v3_req -extfile ${SUB_CONF} \
             -out ${SUB_CERT}
 
@@ -134,6 +141,6 @@ generate_root_ca
 generate_sub_cert "source"
 generate_sub_cert "destination"
 
-chmod u+r *.key
-rm ${ROOT_KEY}
-rm ${ROOT_SERIAL}
+chmod u+r *.key */*.key
+rm "${CA_DIR}/${ROOT_KEY}"
+rm "${CA_DIR}/${ROOT_SERIAL}"

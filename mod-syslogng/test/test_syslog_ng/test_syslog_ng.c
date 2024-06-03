@@ -192,9 +192,9 @@ void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
 void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
     // GIVEN: a config (file_in => network_out) => (network_in => file_out)
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_tls");
-    config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, false);
+    config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, true);
 
-    config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, false);
+    config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_tls");
 
