@@ -80,6 +80,7 @@ typedef struct {
     char file[100];    // main config file "<base>.conf" e.g. "/etc/syslog-ng.conf"
     char inc_dir[100]; // config include directory "<base>.d" e.g. "/etc/syslog-ng.d"
     char staging[100]; // staged config file (for population and validation) before committing to syslogng_file e.g. "/etc/syslog-ng.tmp.conf"
+    char run_dir[100]; // directory to store tr181-syslog related runtime files
     bool configured;
     syslogng_version_t version;
 } syslogng_config_t;
@@ -106,7 +107,7 @@ bool syslogng_sources_populate(amxc_var_t* config, FILE* fp);
 bool syslogng_destinations_populate(amxc_var_t* config, FILE* fp);
 bool syslogng_actions_populate(amxc_var_t* config, FILE* fp);
 
-bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file);
+bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, FILE* file);
 
 #ifdef __cplusplus
 }

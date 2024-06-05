@@ -112,12 +112,15 @@ test_syslogng_cmd_modifier_t test_cmd_validate = {
 };
 
 static void test_setup_syslogng_test_dir(void) {
-    int mkdir_result = mkdir(CERTIFICATES_LOCATION, S_IRWXU);
-    if(mkdir_result && (errno != EEXIST)) {
-        assert_non_null(1);     /* Real error */
+    // Test Certificates
+    int res = mkdir(CERTIFICATES_LOCATION, S_IRWXU);
+    if(res && (errno != EEXIST)) {
+        fail_msg("Failed to create dir: "CERTIFICATES_LOCATION);
     }
+    assert_int_equal(system("cp -dr ../common/certificates/{root,source,destination}* "CERTIFICATES_LOCATION "/"), 0);
 
-    assert_int_equal(system("cp -dr ../common/certificates/{ca,source,destination}* "CERTIFICATES_LOCATION "/"), 0);
+    // Test /var/run dir
+    assert_int_equal(system("mkdir -p " TEST_RUN_BASE_PATH), 0);
 }
 
 static void test_setup_syslogng_config(void) {
@@ -127,6 +130,8 @@ static void test_setup_syslogng_config(void) {
                          TEST_CONFIG_BASE_PATH ".d") > 0);
     assert_true(snprintf(syslogng_config.staging, sizeof(syslogng_config.staging), "%s",
                          TEST_CONFIG_BASE_PATH ".tmp.conf") > 0);
+    assert_true(snprintf(syslogng_config.run_dir, sizeof(syslogng_config.run_dir), "%s",
+                         TEST_RUN_BASE_PATH) > 0);
 
     syslogng_config.version = (syslogng_version_t) { // syslog-ng version of amxdev
         .major = 3,
@@ -149,8 +154,8 @@ static void test_setup_syslogng_proc_cmds(void) {
 }
 
 int test_setup(UNUSED void** state) {
-    test_setup_syslogng_test_dir();
     test_setup_syslogng_config();
+    test_setup_syslogng_test_dir();
     test_setup_syslogng_proc_cmds();
 
     amxut_bus_setup(NULL);

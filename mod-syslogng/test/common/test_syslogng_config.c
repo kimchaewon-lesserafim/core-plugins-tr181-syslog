@@ -216,7 +216,7 @@ amxc_var_t* config_add_source_local_tls(amxc_var_t* config, const char* id, cons
     amxc_var_add_key(uint16_t, endpoint, "port", port);
 
     config_set_tls_certificate(amxc_var_add_new_key(tls, "certificate"), CERTIFICATES_LOCATION, "source.crt", "source.key");
-    config_set_tls_certificate(amxc_var_add_new_key(tls, "ca_certificate"), CERTIFICATES_CA_LOCATION, "root.pem", NULL);
+    config_set_tls_certificate(amxc_var_add_new_key(tls, "ca_certificate"), CERTIFICATES_LOCATION, "root.pem", NULL);
     amxc_var_add_key(uint32_t, tls, "verify", peer_verify);
     return source;
 }
@@ -256,7 +256,7 @@ amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const c
     amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
 
     config_set_tls_certificate(amxc_var_add_new_key(tls, "certificate"), CERTIFICATES_LOCATION, "destination.crt", "destination.key");
-    config_set_tls_certificate(amxc_var_add_new_key(tls, "ca_certificate"), CERTIFICATES_CA_LOCATION, "root.pem", NULL);
+    config_set_tls_certificate(amxc_var_add_new_key(tls, "ca_certificate"), CERTIFICATES_LOCATION, "root.pem", NULL);
     amxc_var_add_key(uint32_t, tls, "verify", peer_verify);
     return destination;
 }

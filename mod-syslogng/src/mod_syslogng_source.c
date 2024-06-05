@@ -155,7 +155,7 @@ static bool syslogng_source_populate_endpoint(const char* id, amxc_var_t* source
         rv &= syslogng_source_populate_file(source, fp);
         break;
     case SOURCE_TYPE_NETWORK:
-        rv &= syslogng_network_populate(source, false, fp);
+        rv &= syslogng_network_populate(source, false, id, fp);
         multiline = true;
         break;
     case SOURCE_TYPE_SYSTEM:

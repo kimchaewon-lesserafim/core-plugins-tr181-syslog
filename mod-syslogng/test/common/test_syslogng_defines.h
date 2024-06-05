@@ -65,9 +65,9 @@
 
 #define TEST_BASE_DIR "/tmp/test_tr181-syslog"
 #define TEST_CONFIG_BASE_PATH TEST_BASE_DIR "/etc/syslog-ng"
+#define TEST_RUN_BASE_PATH TEST_BASE_DIR "/var/run/tr181-syslog"
 
 #define CERTIFICATES_LOCATION  TEST_BASE_DIR "/certificates"
-#define CERTIFICATES_CA_LOCATION  TEST_BASE_DIR "/certificates/ca"
 #define LOCAL_SOURCE_FILE      TEST_BASE_DIR "/localsource"
 #define LOCAL_DESTINATION_FILE TEST_BASE_DIR "/localdestination"
 

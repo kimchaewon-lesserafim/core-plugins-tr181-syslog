@@ -68,6 +68,7 @@
 #include "mod_syslogng_config.h"
 
 #define SYSLOG_CONFIG_BASE "/etc/syslog-ng"
+#define SYSLOG_RUN_DIR "/var/run/tr181-syslog"
 
 static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp);
 static bool syslogng_config_populate_footer(amxc_var_t* config, FILE* fp);
@@ -76,6 +77,7 @@ syslogng_config_t syslogng_config = {
     .file = SYSLOG_CONFIG_BASE ".conf",
     .inc_dir = SYSLOG_CONFIG_BASE ".d",
     .staging = SYSLOG_CONFIG_BASE ".tmp.conf",
+    .run_dir = SYSLOG_RUN_DIR,
     .version = {
         .major = 4,
         .minor = 4,

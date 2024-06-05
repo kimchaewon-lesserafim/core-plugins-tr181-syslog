@@ -80,22 +80,20 @@
 #include "mod_syslogng_config.h"
 #include "mod_syslogng_utils.h"
 
-static bool syslogng_action_populate_sources(amxc_var_t* action, FILE* fp) {
-    bool has_sources = false;
-    amxc_var_for_each(source, GET_ARG(action, "sources")) {
-        has_sources = true;
-        fprintf(fp, "\tsource(s_%s);\n", GET_CHAR(source, NULL));
+static bool syslogng_action_populate_sources(amxc_var_t* sources, FILE* fp) {
+    bool rv = true;
+    amxc_var_for_each(source, sources) {
+        rv &= fprintf_success(fp, "\tsource(s_%s);\n", GET_CHAR(source, NULL));
     }
-    return has_sources;
+    return rv;
 }
 
-static bool syslogng_action_populate_destinations(amxc_var_t* action, FILE* fp) {
-    bool has_destinations = false;
-    amxc_var_for_each(destination, GET_ARG(action, "destinations")) {
-        has_destinations = true;
-        fprintf(fp, "\tdestination(d_%s);\n", GET_CHAR(destination, NULL));
+static bool syslogng_action_populate_destinations(amxc_var_t* destinations, FILE* fp) {
+    bool rv = true;
+    amxc_var_for_each(destination, destinations) {
+        rv &= fprintf_success(fp, "\tdestination(d_%s);\n", GET_CHAR(destination, NULL));
     }
-    return has_destinations;
+    return rv;
 }
 
 static const char* syslogng_action_filter_action(amxc_var_t* cfg_filter) {
@@ -108,11 +106,11 @@ exit:
     return severity_cmp_act;
 }
 
-static bool syslogng_action_populate_stop_filter(amxc_var_t* action, const char* filter_id, FILE* fp) {
+static bool syslogng_action_populate_stop_filter(const char* filter_id, amxc_var_t* sources, FILE* fp) {
     bool rv = true;
 
     rv &= fprintf_success(fp, "\nlog {\n");
-    rv &= syslogng_action_populate_sources(action, fp);
+    rv &= syslogng_action_populate_sources(sources, fp);
     rv &= fprintf_success(fp,
                           "\tfilter(f_%s);\n" // Mark all messages matching "Stop" filter as "processed" in this log-path
                                               // No destination to send all "processed" messages to nowhere
@@ -124,6 +122,7 @@ static bool syslogng_action_populate_stop_filter(amxc_var_t* action, const char*
 static void syslogng_action_populate_stop_filters(const char* act_id, amxc_var_t* action, amxc_var_t* config, FILE* fp) {
     amxc_var_t* cfg_filters = GET_ARG(config, "filters");
     amxc_var_t* act_filters = GET_ARG(action, "filters");
+    amxc_var_t* sources = GET_ARG(action, "sources");
 
     amxc_var_for_each(act_filter, act_filters) {
         const char* filter_id = GET_CHAR(act_filter, NULL);
@@ -134,7 +133,7 @@ static void syslogng_action_populate_stop_filters(const char* act_id, amxc_var_t
             continue;
         }
 
-        when_false_trace(syslogng_action_populate_stop_filter(action, filter_id, fp),
+        when_false_trace(syslogng_action_populate_stop_filter(filter_id, sources, fp),
                          exit, ERROR, "Failed to write action '%s' stop filter '%s'", act_id, filter_id);
     }
 
@@ -142,9 +141,8 @@ exit:
     return;
 }
 
-static void syslogng_action_populate_filters(amxc_var_t* action, amxc_var_t* config, FILE* fp) {
+static void syslogng_action_populate_filters(amxc_var_t* act_filters, amxc_var_t* config, FILE* fp) {
     amxc_var_t* cfg_filters = GET_ARG(config, "filters");
-    amxc_var_t* act_filters = GET_ARG(action, "filters");
     const char* indent = "";
     size_t log_count = 0;
     size_t index = 0;
@@ -203,16 +201,20 @@ static void syslogng_action_populate_filters(amxc_var_t* action, amxc_var_t* con
 
 static bool syslogng_action_populate(const char* id, amxc_var_t* action, amxc_var_t* config, FILE* fp) {
     bool rv = false;
+    amxc_var_t* sources = GET_ARG(action, "sources");
+    amxc_var_t* filters = GET_ARG(action, "filters");
+    amxc_var_t* destinations = GET_ARG(action, "destinations");
 
     when_str_empty_trace(id, exit, ERROR, "action missing id");
+
     rv = true;
+    when_null_trace(amxc_var_get_first(sources), exit, INFO, "Action %s has no sources", id);
+    when_null_trace(amxc_var_get_first(destinations), exit, INFO, "Action %s has no destinations", id);
 
     rv &= fprintf_success(fp, "\nlog {\n");
-    rv &= syslogng_action_populate_sources(action, fp);
-    when_false_trace(rv, exit, INFO, "Action %s has no sources", id);
-    syslogng_action_populate_filters(action, config, fp);
-    rv &= syslogng_action_populate_destinations(action, fp);
-    when_false_trace(rv, exit, INFO, "Action %s has no destinations", id);
+    rv &= syslogng_action_populate_sources(sources, fp);
+    syslogng_action_populate_filters(filters, config, fp);
+    rv &= syslogng_action_populate_destinations(destinations, fp);
     rv &= fprintf_success(fp, "};\n");
 exit:
     return rv;

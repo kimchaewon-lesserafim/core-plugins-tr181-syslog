@@ -142,7 +142,7 @@ static bool syslogng_destination_populate(const char* id, amxc_var_t* destinatio
                           "destination d_%s {\n", id);
     switch(type) {
     case DESTINATION_TYPE_NETWORK:
-        rv &= syslogng_network_populate(destination, true, fp);
+        rv &= syslogng_network_populate(destination, true, id, fp);
         multiline = true;
         break;
     case DESTINATION_TYPE_FILE:

@@ -54,26 +54,21 @@ generate_root_ca() {
     ROOT_CERT="root.pem"
     local ROOT_CONF="root.cnf"
     ROOT_SERIAL="root.srl"
-    CA_DIR="ca"
 
-    mkdir -p "${CA_DIR}"
-    (
-        cd "${CA_DIR}"
-        generate_root_conf "${ROOT_CONF}" "SoftAtHome"
+    generate_root_conf "${ROOT_CONF}" "SoftAtHome"
 
-        openssl req -x509 -nodes \
-                -days 5000 \
-                -config ${ROOT_CONF} \
-                -keyout ${ROOT_KEY} \
-                -out ${ROOT_CERT}
+    openssl req -x509 -nodes \
+            -days 5000 \
+            -config ${ROOT_CONF} \
+            -keyout ${ROOT_KEY} \
+            -out ${ROOT_CERT}
 
-        ROOT_HASH="$(openssl x509 -hash -in ${ROOT_CERT} -noout)"
+    ROOT_HASH="$(openssl x509 -hash -in ${ROOT_CERT} -noout)"
 
-        rm -f *.0
-        ln -sf "${ROOT_CERT}" "${ROOT_HASH}.0"
+    rm -f *.0
+    ln -sf "${ROOT_CERT}" "${ROOT_HASH}.0"
 
-        rm ${ROOT_CONF}
-    )
+    rm ${ROOT_CONF}
 }
 
 create_sub_config() {
@@ -141,6 +136,6 @@ generate_root_ca
 generate_sub_cert "source"
 generate_sub_cert "destination"
 
-chmod u+r *.key */*.key
-rm "${CA_DIR}/${ROOT_KEY}"
-rm "${CA_DIR}/${ROOT_SERIAL}"
+chmod u+r *.key
+rm "${ROOT_KEY}"
+rm "${ROOT_SERIAL}"

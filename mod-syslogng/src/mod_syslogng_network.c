@@ -64,6 +64,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+#include <openssl/bio.h>
+#include <openssl/x509.h>
+#include <openssl/pem.h>
+
 
 #include <amxc/amxc.h>
 
@@ -79,6 +86,8 @@
 #include "mod_syslogng_config.h"
 
 
+typedef unsigned long certificate_hash_t;
+
 typedef struct {
     bool enabled;
     const char* cert;
@@ -87,33 +96,100 @@ typedef struct {
 } syslogng_network_tls_certificate_t;
 
 typedef struct {
-    bool enabled;
     syslogng_network_tls_certificate_t certificate;
-    const char* ca_dir;
+    syslogng_network_tls_certificate_t ca;
+    amxc_string_t ca_dir;
     bool peer_verify;
 } syslogng_network_tls_t;
 
 static syslogng_network_tls_t tls_zeroed;
 
-static bool syslogng_network_tls_private_certificate_parse(amxc_var_t* certificate, syslogng_network_tls_t* tls) {
+static bool syslogng_network_tls_certificate_parse(amxc_var_t* certificate, syslogng_network_tls_certificate_t* cert) {
     bool rv = false;
-    tls->certificate.enabled = GET_BOOL(certificate, "enabled");
-    tls->certificate.dir = GET_CHAR(certificate, "dir");
-    tls->certificate.cert = GET_CHAR(certificate, "file");
-    tls->certificate.key = GET_CHAR(certificate, "key");
+    cert->enabled = GET_BOOL(certificate, "enabled");
+    cert->dir = GET_CHAR(certificate, "dir");
+    cert->cert = GET_CHAR(certificate, "file");
+    cert->key = GET_CHAR(certificate, "key");
 
-    when_false_status(tls->certificate.enabled, exit, rv = true);
+    when_false_status(cert->enabled, exit, rv = true);
 
-    when_str_empty_trace(tls->certificate.dir, exit, ERROR, "Missing certificate dir");
-    when_str_empty_trace(tls->certificate.cert, exit, ERROR, "Missing certificate file");
-    when_str_empty_trace(tls->certificate.key, exit, ERROR, "Missing certificate key file");
+    when_str_empty_trace(cert->dir, exit, ERROR, "Missing certificate dir");
+    when_str_empty_trace(cert->cert, exit, ERROR, "Missing certificate file");
 
     rv = true;
 exit:
     return rv;
 }
 
-static bool syslogng_network_tls_parse(amxc_var_t* network, syslogng_network_tls_t* tls) {
+static bool syslogng_network_tls_calculate_certificate_hash(const char* cert_path, certificate_hash_t* hash) {
+    bool rv = false;
+    X509* cert = X509_new();
+    BIO* bio_cert = BIO_new_file(cert_path, "rb");
+
+    when_null_trace(hash, exit, ERROR, "no hash ref provided");
+    when_null_trace(bio_cert, exit, ERROR, "Failed to open certificate: %s", cert_path);
+    when_true_trace(PEM_read_bio_X509(bio_cert, &cert, NULL, NULL) == 0,
+                    exit, ERROR, "Failed to read x509 cert: %s", cert_path);
+
+    *hash = X509_subject_name_hash(cert);
+    rv = true;
+exit:
+    BIO_free(bio_cert);
+    X509_free(cert);
+    return rv;
+}
+
+static bool syslogng_network_tls_provide_ca_dir(amxc_var_t* network, bool destination, const char* id, syslogng_network_tls_t* tls) {
+    bool rv = false;
+    int res = -1;
+    certificate_hash_t cert_hash = 0;
+    amxc_string_t hash_path;
+    amxc_string_t cert_path;
+
+    amxc_string_init(&hash_path, 0);
+    amxc_string_init(&cert_path, 0);
+
+    when_null_trace(network, exit, ERROR, "Missing network argument");
+    when_null_trace(tls, exit, ERROR, "Missing tls argument");
+
+    when_false_status(tls->ca.enabled, exit, rv = true);
+
+    amxc_string_setf(&cert_path, "%s/%s", tls->ca.dir, tls->ca.cert);
+    when_false_trace(syslogng_network_tls_calculate_certificate_hash(amxc_string_get(&cert_path, 0), &cert_hash), exit, ERROR, "Failed to calculate certificate hash: %s", amxc_string_get(&cert_path, 0));
+
+    res = mkdir(syslogng_config.run_dir, S_IRWXU);
+    when_true_trace(res != 0 && errno != EEXIST,
+                    exit, ERROR, "Failed to create dir %s", syslogng_config.run_dir);
+
+    when_failed_trace(amxc_string_setf(&hash_path, "%s/ca", syslogng_config.run_dir),
+                      exit, ERROR, "Failed to set ca dir base hash_path");
+    res = mkdir(amxc_string_get(&hash_path, 0), S_IRWXU);
+    when_true_trace(res != 0 && errno != EEXIST,
+                    exit, ERROR, "Failed to create dir %s", syslogng_config.run_dir);
+
+    when_failed_trace(amxc_string_appendf(&hash_path, "/%c_%s", destination ? 'd' : 's', id),
+                      exit, ERROR, "Failed to set ca_dir base hash_path");
+    res = mkdir(amxc_string_get(&hash_path, 0), S_IRWXU);
+    when_true_trace(res != 0 && errno != EEXIST,
+                    exit, ERROR, "Failed to create dir %s", syslogng_config.run_dir);
+
+    when_failed_trace(amxc_string_copy(&tls->ca_dir, &hash_path),
+                      exit, ERROR, "Failed to copy ca_dir: %s", amxc_string_get(&hash_path, 0));
+
+    when_failed_trace(amxc_string_appendf(&hash_path, "/%08lx.0", cert_hash),
+                      exit, ERROR, "Failed to set hash_path");
+    res = symlink(amxc_string_get(&cert_path, 0), amxc_string_get(&hash_path, 0));
+    when_true_trace(res != 0 && errno != EEXIST,
+                    exit, ERROR, "Failed to create certificate hash symlink: %s => %s", amxc_string_get(&hash_path, 0), amxc_string_get(&cert_path, 0));
+
+    rv = true;
+exit:
+    amxc_string_clean(&cert_path);
+    amxc_string_clean(&hash_path);
+    return rv;
+}
+
+static bool syslogng_network_tls_parse(amxc_var_t* network, bool destination, const char* id, syslogng_network_tls_t* tls) {
     bool rv = false;
     amxc_var_t* network_tls = GET_ARG(network, "tls");
     amxc_var_t* peer_verify = NULL;
@@ -129,12 +205,18 @@ static bool syslogng_network_tls_parse(amxc_var_t* network, syslogng_network_tls
 
     certificate = GET_ARG(network_tls, "certificate");
     if(certificate != NULL) {
-        when_false_trace(syslogng_network_tls_private_certificate_parse(certificate, tls), exit, ERROR, "Failed to parse TLS certificate");
+        when_false_trace(syslogng_network_tls_certificate_parse(certificate, &tls->certificate), exit, ERROR, "Failed to parse TLS certificate");
+        when_str_empty_trace(tls->certificate.key, exit, ERROR, "Missing certificate key file");
     }
 
     ca_certificate = GET_ARG(network_tls, "ca_certificate");
     if(ca_certificate != NULL) {
-        tls->ca_dir = GET_CHAR(ca_certificate, "dir");
+        when_false_trace(syslogng_network_tls_certificate_parse(ca_certificate, &tls->ca), exit, ERROR, "Failed to parse TLS CA certificate");
+        when_false_trace(syslogng_network_tls_provide_ca_dir(network, destination, id, tls), exit, ERROR, "Failed to parse TLS");
+    }
+
+    if(!tls->ca.enabled && tls->peer_verify) {
+        amxc_string_set(&tls->ca_dir, "/etc/ssl");
     }
 
     rv = true;
@@ -143,11 +225,14 @@ exit:
 }
 
 static void syslogng_network_tls_populate(syslogng_network_tls_t* tls, FILE* file) {
+    const char* ca_dir = amxc_string_get(&tls->ca_dir, 0);
     fprintf(file, "\t\ttls(\n");
-    if(!EMPTY_STRING(tls->ca_dir)) {
-        fprintf(file, "\t\t\tca_dir(\"%s\")\n", tls->ca_dir);
+    if(!EMPTY_STRING(ca_dir)) {
+        fprintf(file, "\t\t\tca_dir(\"%s\")\n", ca_dir);
     }
-    if(!EMPTY_STRING(tls->certificate.cert) && !EMPTY_STRING(tls->certificate.key)) {
+    if(!EMPTY_STRING(tls->certificate.dir) &&
+       !EMPTY_STRING(tls->certificate.cert) &&
+       !EMPTY_STRING(tls->certificate.key)) {
         fprintf(file, "\t\t\tcert-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.cert);
         fprintf(file, "\t\t\tkey-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.key);
     }
@@ -157,7 +242,15 @@ static void syslogng_network_tls_populate(syslogng_network_tls_t* tls, FILE* fil
     fprintf(file, "\t\t)\n");
 }
 
-bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file) {
+static void syslogng_network_tls_init(syslogng_network_tls_t* tls) {
+    amxc_string_init(&tls->ca_dir, 0);
+}
+
+static void syslogng_network_tls_clean(syslogng_network_tls_t* tls) {
+    amxc_string_clean(&tls->ca_dir);
+}
+
+bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, FILE* file) {
     bool rv = false;
     const char* addr = GET_CHAR(network, "address");
     const char* interface = GETP_CHAR(network, "interface.name");
@@ -165,15 +258,12 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file
     uint32_t port = GET_UINT32(network, "port");
     syslogng_network_tls_t tls = tls_zeroed;
 
+    syslogng_network_tls_init(&tls);
+
     if(destination) {
         when_str_empty(addr, exit);
     }
     rv = true;
-
-    tls.enabled = strcmp("TLS", protocol) == 0;
-    if(tls.enabled) {
-        when_false_trace(syslogng_network_tls_parse(network, &tls), exit, ERROR, "Failed to parse TLS");
-    }
 
     fprintf(file, "\tnetwork(\n");
     if(destination) {
@@ -187,10 +277,12 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, FILE* file
     }
     fprintf(file, "\t\tport(%d)\n", port);
     fprintf(file, "\t\ttransport(\"%s\")\n", protocol);
-    if(tls.enabled) {
+    if(strcmp("TLS", protocol) == 0) {
+        when_false_trace(syslogng_network_tls_parse(network, destination, id, &tls), exit, ERROR, "Failed to parse TLS");
         syslogng_network_tls_populate(&tls, file);
     }
 
 exit:
+    syslogng_network_tls_clean(&tls);
     return rv;
 }
