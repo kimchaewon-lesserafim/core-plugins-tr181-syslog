@@ -219,10 +219,9 @@ static bool syslog_config_source_network_parse_tls(amxd_object_t* network, const
     when_null_trace(tls, exit, ERROR, "");
     amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
 
-    if(!EMPTY_STRING(certificate)) {
-        when_false_trace(syslog_config_tls_parse_certificate(certificate, amxc_var_add_new_key(tls, "certificate"), SYSLOG_TLS_CERT_PRIVATE),
-                         exit, ERROR, "Failed to parse source %s certificate: %s", src_id, certificate);
-    }
+    when_str_empty_trace(certificate, exit, WARNING, "Certificate required to create a TLS network source");
+    when_false_trace(syslog_config_tls_parse_certificate(certificate, amxc_var_add_new_key(tls, "certificate"), SYSLOG_TLS_CERT_PRIVATE),
+                     exit, ERROR, "Failed to parse source %s certificate: %s", src_id, certificate);
 
     if(!EMPTY_STRING(ca_certificate)) {
         when_false_trace(syslog_config_tls_parse_certificate(ca_certificate, amxc_var_add_new_key(tls, "ca_certificate"), SYSLOG_TLS_CERT_PUBLIC),

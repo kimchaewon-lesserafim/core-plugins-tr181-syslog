@@ -6,14 +6,35 @@
         }
     },
     "actions": {
-        "test_action": {
+        "verified_tls": {
+            "destinations": [
+                "action_2_file",
+                "action_2_network"
+            ],
+            "template": "test_template",
+            "sources": [
+                "unverified_tls"
+            ],
+            "structured": false
+        },
+        "mutual_tls": {
+            "destinations": [
+                "action_3_file",
+                "action_3_network"
+            ],
+            "sources": [
+                "mutual_tls"
+            ],
+            "structured": false
+        },
+        "unverified_tls": {
             "destinations": [
                 "action_1_file",
                 "action_1_network"
             ],
             "template": "test_template",
             "sources": [
-                "test_source"
+                "unverified_tls"
             ],
             "structured": false
         }
@@ -24,12 +45,47 @@
         "recv-timezone": ""
     },
     "destinations": {
+        "action_3_file": {
+            "type": "file",
+            "filepath": "file:///var/log/mutual_tls",
+            "template": ""
+        },
+        "action_2_network": {
+            "type": "network",
+            "protocol": "TLS",
+            "address": "example.org",
+            "port": 8514,
+            "template": "test_template",
+            "tls": {
+                "verify": true
+            }
+        },
+        "action_2_file": {
+            "type": "file",
+            "filepath": "file:///var/log/verified_tls",
+            "template": "test_template"
+        },
         "action_1_network": {
             "type": "network",
             "protocol": "TLS",
             "address": "example.org",
-            "port": 514,
+            "port": 8514,
             "template": "test_template",
+            "tls": {
+                "verify": false
+            }
+        },
+        "action_1_file": {
+            "type": "file",
+            "filepath": "file:///var/log/unverified_tls",
+            "template": "test_template"
+        },
+        "action_3_network": {
+            "type": "network",
+            "protocol": "TLS",
+            "address": "example.org",
+            "port": 8515,
+            "template": "",
             "tls": {
                 "certificate": {
                     "enabled": true,
@@ -44,15 +100,38 @@
                 },
                 "verify": true
             }
-        },
-        "action_1_file": {
-            "type": "file",
-            "filepath": "file:///tmp/test_tr181-syslog/test_action.test_file_out.log",
-            "template": "test_template"
         }
     },
     "sources": {
-        "test_source": {
+        "mutual_tls": {
+            "facility": "All",
+            "endpoints": [
+                {
+                    "protocol": "TLS",
+                    "type": "network",
+                    "interface": {
+                        "name": "lo"
+                    },
+                    "port": 8515,
+                    "tls": {
+                        "certificate": {
+                            "enabled": true,
+                            "file": "cpe2_device.crt.pem",
+                            "key": "cpe2_device.key.pem",
+                            "dir": "/etc/config/autocert"
+                        },
+                        "ca_certificate": {
+                            "enabled": true,
+                            "file": "cpe2_root_ca.pem",
+                            "dir": "/usr/share/ca-certificates"
+                        },
+                        "verify": true
+                    }
+                }
+            ],
+            "severity": "All"
+        },
+        "unverified_tls": {
             "facility": "All",
             "endpoints": [
                 {
@@ -69,12 +148,7 @@
                             "key": "cpe2_device.key.pem",
                             "dir": "/etc/config/autocert"
                         },
-                        "ca_certificate": {
-                            "enabled": true,
-                            "file": "cpe2_root_ca.pem",
-                            "dir": "/usr/share/ca-certificates"
-                        },
-                        "verify": true
+                        "verify": false
                     }
                 }
             ],

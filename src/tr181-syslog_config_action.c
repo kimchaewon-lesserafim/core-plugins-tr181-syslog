@@ -271,12 +271,12 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
 
         if(!EMPTY_STRING(certificate)) {
             when_false_trace(syslog_config_tls_parse_certificate(certificate, amxc_var_add_new_key(tls, "certificate"), SYSLOG_TLS_CERT_PRIVATE),
-                             exit, ERROR, "Failed to parse certificate: %s", certificate);
+                             exit, ERROR, "Failed to parse certificate (%s) of "ACTION_PRINTF_FMT, certificate, ACTION_PRINTF_ARG(act));
         }
 
         if(!EMPTY_STRING(ca_certificate)) {
             when_false_trace(syslog_config_tls_parse_certificate(ca_certificate, amxc_var_add_new_key(tls, "ca_certificate"), SYSLOG_TLS_CERT_PUBLIC),
-                             exit, ERROR, "Failed to parse CA certificate: %s", ca_certificate);
+                             exit, ERROR, "Failed to parse CA certificate (%s) of "ACTION_PRINTF_FMT, ca_certificate, ACTION_PRINTF_ARG(act));
         }
     }
 

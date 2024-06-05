@@ -124,6 +124,7 @@ bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_c
     amxc_string_setf(&dotted_path_build, "%s.", obj_path);
     dotted_path = amxc_string_get(&dotted_path_build, 0);
 
+    when_null_trace(cfg_cert, exit, ERROR, "No certificate config var provided");
     when_null_trace(bus_ctx, exit, ERROR, "No bus ctx found for Security.");
 
     res = amxb_get(bus_ctx, dotted_path, 0, &ret, 5);

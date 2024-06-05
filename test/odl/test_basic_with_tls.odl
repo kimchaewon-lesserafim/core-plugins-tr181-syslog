@@ -1,35 +1,75 @@
 %populate {
-	object 'Syslog' {
-		parameter 'Enable' = true;
-		object 'Source' {
-			instance add(1, 'test_source', 'Alias' = "test_source") {
+    object 'Syslog' {
+        parameter 'Enable' = true;
+        object 'Source' {
+            instance add(0, 'unverified_tls', 'Alias' = "unverified_tls") {
                 object 'Network' {
                     parameter 'Enable' = true;
                     parameter 'Interface' = "Device.Logical.Interface.1";
                     parameter 'Port' = 8514;
                     parameter 'Protocol' = "TLS";
                     parameter 'Certificate' = "Security.Certificate.4.";
+                    parameter 'PeerVerify' = false;
+                }
+            }
+            instance add(0, 'mutual_tls', 'Alias' = "mutual_tls") {
+                object 'Network' {
+                    parameter 'Enable' = true;
+                    parameter 'Interface' = "Device.Logical.Interface.1";
+                    parameter 'Port' = 8515;
+                    parameter 'Protocol' = "TLS";
+                    parameter 'Certificate' = "Security.Certificate.4.";
                     parameter 'CACertificate' = "Security.Certificate.3.";
                     parameter 'PeerVerify' = true;
                 }
-			}
-		}
-		object 'Template' {
-			instance add(1, 'test_template', 'Alias' = "test_template") {
-				parameter 'Expression' = "\"$\{MESSAGE\}\\n\"";
-			}
-		}
-		object 'Action' {
-			instance add(1, 'test_action', 'Alias' = "test_action") {
-                parameter 'SourceRef' = "Syslog.Source.1";
-                parameter 'TemplateRef' = "Syslog.Template.1";
+            }
+        }
+        object 'Template' {
+            instance add(1, 'test_template', 'Alias' = "test_template") {
+                parameter 'Expression' = "\"$\{MESSAGE\}\\n\"";
+            }
+        }
+        object 'Action' {
+            instance add(0, 'unverified_tls', 'Alias' = "unverified_tls") {
+                parameter 'SourceRef' = "Syslog.Source.unverified_tls";
+                parameter 'TemplateRef' = "Syslog.Template.test_template";
                 object 'LogFile' {
                     parameter 'Enable' = true;
-                    parameter 'FilePath' = "file:///tmp/test_tr181-syslog/test_action.test_file_out.log";
+                    parameter 'FilePath' = "file:///var/log/unverified_tls";
                 }
                 object 'LogRemote' {
                     parameter 'Enable' = true;
                     parameter 'Address' = "example.org";
+                    parameter 'Port' = 8514;
+                    parameter 'Protocol' = "TLS";
+                    parameter 'PeerVerify' = false;
+                }
+            }
+            instance add(0, 'verified_tls', 'Alias' = "verified_tls") {
+                parameter 'SourceRef' = "Syslog.Source.unverified_tls";
+                parameter 'TemplateRef' = "Syslog.Template.test_template";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file:///var/log/verified_tls";
+                }
+                object 'LogRemote' {
+                    parameter 'Enable' = true;
+                    parameter 'Address' = "example.org";
+                    parameter 'Port' = 8514;
+                    parameter 'Protocol' = "TLS";
+                    parameter 'PeerVerify' = true;
+                }
+            }
+            instance add(0, 'mutual_tls', 'Alias' = "mutual_tls") {
+                parameter 'SourceRef' = "Syslog.Source.mutual_tls";
+                object 'LogFile' {
+                    parameter 'Enable' = true;
+                    parameter 'FilePath' = "file:///var/log/mutual_tls";
+                }
+                object 'LogRemote' {
+                    parameter 'Enable' = true;
+                    parameter 'Address' = "example.org";
+                    parameter 'Port' = 8515;
                     parameter 'Protocol' = "TLS";
                     parameter 'Certificate' = "Security.Certificate.2.";
                     parameter 'CACertificate' = "Security.Certificate.1.";

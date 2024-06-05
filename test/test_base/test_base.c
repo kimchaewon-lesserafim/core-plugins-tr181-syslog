@@ -170,7 +170,7 @@ void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
     amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "Device.Logical.Interface.2");
     amxut_bus_handle_events();
-    test_mod_dummy_config_equals("../odl/test_basic_lan.json", "basic");
+    test_mod_dummy_config_equals("../odl/test_basic_lan.json", "basic_lan");
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
@@ -179,7 +179,7 @@ void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
     amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "");
     amxut_bus_handle_events();
-    test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic");
+    test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic_without_network");
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
@@ -192,10 +192,12 @@ void test_syslog_basic_config_with_tls_can_be_made(UNUSED void** state) {
     amxut_bus_handle_events();
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
-    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.unverified_tls.LogRemote", "Status", "Enabled");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.verified_tls.LogRemote", "Status", "Enabled");
+    amxut_dm_param_equals_cstring_t("Syslog.Action.mutual_tls.LogRemote", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
 
-    test_mod_dummy_config_equals("../odl/test_basic_with_tls.json", "basic");
+    test_mod_dummy_config_equals("../odl/test_basic_with_tls.json", "basic_with_tls");
 }
 
 void test_syslog_basic_config_can_handle_invalid_logremotes(UNUSED void** state) {
@@ -208,7 +210,7 @@ void test_syslog_basic_config_can_handle_invalid_logremotes(UNUSED void** state)
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Error");
     assert_true(syslog_controller_is_running());
 
-    test_mod_dummy_config_equals("../odl/test_basic_without_logremote.json", "basic");
+    test_mod_dummy_config_equals("../odl/test_basic_without_logremote.json", "basic_invalid_logremote");
 }
 
 void test_syslog_basic_config_can_be_removed(UNUSED void** state) {
