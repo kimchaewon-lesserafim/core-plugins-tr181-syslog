@@ -75,6 +75,7 @@ void test_syslogng_allows_an_empty_config(void** state);
 void test_syslogng_supports_a_basic_config(void** state);
 void test_syslogng_supports_system_and_kernel_sources(void** state);
 void test_syslogng_by_passing_message_through_own_udp(void** state);
+void test_syslogng_by_passing_structured_message_through_own_udp(void** state);
 void test_syslogng_by_passing_message_through_own_tls(void** state);
 void test_syslogng_can_filter_messages(void** state);
 void test_syslogng_can_use_multiple_filters(void** state);

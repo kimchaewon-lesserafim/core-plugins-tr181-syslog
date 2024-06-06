@@ -14,8 +14,7 @@
             "template": "test_template",
             "sources": [
                 "test_source"
-            ],
-            "structured": false
+            ]
         }
     },
     "options": {
@@ -29,7 +28,8 @@
             "protocol": "UDP",
             "address": "example.org",
             "port": 514,
-            "template": "test_template"
+            "template": "test_template",
+            "structured": false
         },
         "action_1_file": {
             "type": "file",

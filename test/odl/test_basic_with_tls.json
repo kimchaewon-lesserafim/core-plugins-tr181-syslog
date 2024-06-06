@@ -14,8 +14,7 @@
             "template": "test_template",
             "sources": [
                 "unverified_tls"
-            ],
-            "structured": false
+            ]
         },
         "mutual_tls": {
             "destinations": [
@@ -24,8 +23,7 @@
             ],
             "sources": [
                 "mutual_tls"
-            ],
-            "structured": false
+            ]
         },
         "unverified_tls": {
             "destinations": [
@@ -35,8 +33,7 @@
             "template": "test_template",
             "sources": [
                 "unverified_tls"
-            ],
-            "structured": false
+            ]
         }
     },
     "options": {
@@ -56,6 +53,7 @@
             "address": "example.org",
             "port": 8514,
             "template": "test_template",
+            "structured": false,
             "tls": {
                 "verify": true
             }
@@ -71,6 +69,7 @@
             "address": "example.org",
             "port": 8514,
             "template": "test_template",
+            "structured": false,
             "tls": {
                 "verify": false
             }
@@ -86,6 +85,7 @@
             "address": "example.org",
             "port": 8515,
             "template": "",
+            "structured": false,
             "tls": {
                 "certificate": {
                     "enabled": true,

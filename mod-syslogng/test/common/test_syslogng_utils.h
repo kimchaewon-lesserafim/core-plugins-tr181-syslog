@@ -90,6 +90,13 @@ int test_check_file_has_last_line(const char* file_path, const char* expected_te
 void test_wait_for_file_line_(const char* file_path, const char* expected_text, int timeout, const char* const origin_file, const int origin_line);
 #define test_wait_for_file_line(file, expect, timeout) test_wait_for_file_line_(file, expect, timeout, __FILE__, __LINE__)
 
+int test_check_file_has_last_line_containing(const char* file_path, const char* expected_text);
+#define test_assert_file_last_line_contains(file, str) assert_int_equal(test_check_file_has_last_line_containing(file, str), 0)
+#define test_assert_file_last_line_not_contains(file, str) assert_int_not_equal(test_check_file_has_last_line_containing(file, str), 0)
+
+void test_wait_for_file_line_containing_(const char* file_path, const char* expected_text, int timeout, const char* const origin_file, const int origin_line);
+#define test_wait_for_file_line_containing(file, expect, timeout) test_wait_for_file_line_containing_(file, expect, timeout, __FILE__, __LINE__)
+
 #ifdef __cplusplus
 }
 #endif

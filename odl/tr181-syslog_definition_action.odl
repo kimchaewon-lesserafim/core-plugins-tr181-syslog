@@ -88,8 +88,6 @@
              *
              * Reference RFC5424(The Syslog Protocol).
              *
-             * Not implemented yet.
-             *
              * @version V1.0
              */
             %persistent bool StructuredData = false;

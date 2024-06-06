@@ -237,21 +237,22 @@ amxc_var_t* config_add_destination_file(amxc_var_t* config, const char* id, cons
     return destination;
 }
 
-static amxc_var_t* config_add_destination_network(amxc_var_t* config, const char* id, const char* template, const char* addr, uint32_t port, const char* protocol) {
+static amxc_var_t* config_add_destination_network(amxc_var_t* config, const char* id, const char* template, const char* addr, uint32_t port, const char* protocol, bool structured) {
     amxc_var_t* destination = config_add_destination(config, id, "network", template);
     amxc_var_add_key(cstring_t, destination, "protocol", protocol);
     amxc_var_add_key(cstring_t, destination, "address", addr);
     amxc_var_add_key(uint32_t, destination, "port", port);
+    amxc_var_add_key(bool, destination, "structured", structured);
     return destination;
 }
 
-amxc_var_t* config_add_destination_network_local_udp(amxc_var_t* config, const char* id, const char* template, uint32_t port) {
-    amxc_var_t* destination = config_add_destination_network(config, id, template, "localhost", port, "UDP");
+amxc_var_t* config_add_destination_network_local_udp(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool structured) {
+    amxc_var_t* destination = config_add_destination_network(config, id, template, "localhost", port, "UDP", structured);
     return destination;
 }
 
-amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool peer_verify) {
-    amxc_var_t* destination = config_add_destination_network(config, id, template, "localhost", port, "TLS");
+amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool structured, bool peer_verify) {
+    amxc_var_t* destination = config_add_destination_network(config, id, template, "localhost", port, "TLS", structured);
     amxc_var_t* tls = amxc_var_add_new_key(destination, "tls");
     amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
 
@@ -262,14 +263,13 @@ amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const c
 }
 
 
-amxc_var_t* config_add_action(amxc_var_t* config, const char* id, bool structured, const char* source, const char* destination, const char* filter) {
+amxc_var_t* config_add_action(amxc_var_t* config, const char* id, const char* source, const char* destination, const char* filter) {
     amxc_var_t* sources = NULL;
     amxc_var_t* destinations = NULL;
     amxc_var_t* filters = NULL;
     amxc_var_t* actions = GET_ARG(config, "actions");
     amxc_var_t* action = amxc_var_add_new_key(actions, id);
     amxc_var_set_type(action, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, action, "structured", structured);
 
     sources = amxc_var_add_new_key(action, "sources");
     amxc_var_set_type(sources, AMXC_VAR_ID_LIST);

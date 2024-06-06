@@ -228,6 +228,7 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     const char* ca_certificate = NULL;
     uint16_t port = 0;
     bool tls_verify = false;
+    bool structured = false;
     amxc_var_t* dest = NULL;
     amxc_var_t* tls = NULL;
     amxc_string_t dest_id;
@@ -251,6 +252,8 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     port = amxd_object_get_uint16_t(logremote, "Port", NULL);
     when_false_trace(port != 0, exit, ERROR, "Port can't be 0");
 
+    structured = amxd_object_get_bool(act->obj, "StructuredData", NULL);
+
     amxc_string_setf(&dest_id, "action_%d_network", act->index);
     dest_id_str = amxc_string_get(&dest_id, 0);
 
@@ -259,6 +262,7 @@ static bool syslog_config_action_parse_logremote(amxd_object_t* logremote,
     amxc_var_add_key(cstring_t, dest, "type", "network");
     amxc_var_add_key(cstring_t, dest, "address", address);
     amxc_var_add_key(uint16_t, dest, "port", port);
+    amxc_var_add_key(bool, dest, "structured", structured);
     amxc_var_add_key(cstring_t, dest, "protocol", protocol);
     if(!syslog_config_action_parse_refs(act->obj, "TemplateRef", "template", dest, NULL)) {
         amxc_var_add_key(cstring_t, dest, "template", "");
@@ -336,7 +340,6 @@ static bool syslog_config_action_parse_instance(amxd_object_t* act_inst, amxc_va
     when_false_trace(sources > 0, exit, WARNING, "action %s has no sources", act.alias);
     syslog_config_action_parse_refs(act.obj, "FilterRef", "filters", &action, NULL);
     syslog_config_action_parse_refs(act.obj, "TemplateRef", "template", &action, NULL);
-    amxc_var_add_key(bool, &action, "structured", amxd_object_get_bool(act.obj, "StructuredData", NULL));
 
     rv = true;
     when_false_trace(syslog_config_action_parse_destinations(&act, &action, config, &log_remote_status),

@@ -13,8 +13,7 @@
             "template": "test_template",
             "sources": [
                 "test_source"
-            ],
-            "structured": false
+            ]
         }
     },
     "options": {

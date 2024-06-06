@@ -203,3 +203,36 @@ void test_wait_for_file_line_(const char* file_path, const char* expected_text, 
     print_error("ERROR: " "file: %s doesn't contain %s" "\n", file_path, expected_text);
     _fail(origin_file, origin_line);
 }
+
+int test_check_file_has_last_line_containing(const char* file_path, const char* expected_text) {
+    int rv = 1;
+    size_t buffer_length = 1024;
+    char* buffer = NULL;
+
+    FILE* file = fopen(file_path, "r");
+    when_null(file, exit);
+
+    buffer = calloc(1, buffer_length);
+    while((getline(&buffer, &buffer_length, file)) != -1) {
+    }
+    when_null_status(strstr(buffer, expected_text), exit, rv = 2);
+    rv = 0;
+exit:
+    free(buffer);
+    if(file != NULL) {
+        fclose(file);
+    }
+    return rv;
+}
+
+void test_wait_for_file_line_containing_(const char* file_path, const char* expected_text, int timeout, const char* const origin_file, const int origin_line) {
+    for(int i = 0; i < timeout; i += (timeout / 20)) {
+        if(test_check_file_has_last_line_containing(file_path, expected_text) == 0) {
+            return;
+        }
+        usleep(timeout * 50);
+    }
+    fail_msg("file: %s doesn't contain %s", file_path, expected_text);
+    print_error("ERROR: " "file: %s doesn't contain %s" "\n", file_path, expected_text);
+    _fail(origin_file, origin_line);
+}

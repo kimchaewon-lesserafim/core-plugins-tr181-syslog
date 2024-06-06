@@ -119,7 +119,7 @@ void test_syslogng_supports_a_basic_config(UNUSED void** state) {
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_basic");
 
-    test_action = config_add_action(&test_config, "test_do", true, "test_file_in", "test_file_out", NULL);
+    test_action = config_add_action(&test_config, "test_do", "test_file_in", "test_file_out", NULL);
     config_add_action_source(test_action, "test_network_in");
 
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
@@ -144,7 +144,7 @@ void test_syslogng_supports_system_and_kernel_sources(UNUSED void** state) {
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_system");
 
-    config_add_action(&test_config, "test_do", true, "test_system", "test_file_out", NULL);
+    config_add_action(&test_config, "test_do", "test_system", "test_file_out", NULL);
 
 
     // THEN: don't fail creating config
@@ -164,18 +164,18 @@ void test_syslogng_supports_system_and_kernel_sources(UNUSED void** state) {
 void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
     // GIVEN: a config (file_in => network_out) => (network_in => file_out)
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_udp");
-    config_add_destination_network_local_udp(&test_config, "test_network_out", NULL, 8514);
+    config_add_destination_network_local_udp(&test_config, "test_network_out", NULL, 8514, false);
 
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp");
 
-    config_add_action(&test_config, "test_action_1", true, "test_network_in", "test_file_out", NULL);
+    config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
     sleep(1);
 
     // Create network_out after network_in to avoid potential reconnect delays
-    config_add_action(&test_config, "test_action_2", true, "test_file_in", "test_network_out", NULL);
+    config_add_action(&test_config, "test_action_2", "test_file_in", "test_network_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
     sleep(1);
 
@@ -189,21 +189,49 @@ void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
     test_assert_file_line_count(TEST_FILE_OUT "_udp", 1);
 }
 
+void test_syslogng_by_passing_structured_message_through_own_udp(UNUSED void** state) {
+    // GIVEN: a config (file_in => network_out) => (network_in => file_out)
+    config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_udp_structured");
+    config_add_destination_network_local_udp(&test_config, "test_network_out", NULL, 8514, true);
+
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
+    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp_structured");
+
+    config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
+    assert_int_equal(test_trigger_config_update(true, &test_config), 0);
+    sleep(1);
+
+    // Create network_out after network_in to avoid potential reconnect delays
+    config_add_action(&test_config, "test_action_2", "test_file_in", "test_network_out", NULL);
+    assert_int_equal(test_trigger_config_update(true, &test_config), 0);
+    sleep(1);
+
+
+    // WHEN: the input file is appended
+    test_append_str_to_file("User.Notice Hello structured udp world!", TEST_FILE_IN "_udp_structured");
+
+
+    // THEN: the output file should contain our (templated) message
+    test_wait_for_file_line_containing(TEST_FILE_OUT "_udp_structured", "Hello structured udp world!\n", 5000);
+    test_assert_file_line_count(TEST_FILE_OUT "_udp_structured", 1);
+}
+
 void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
     // GIVEN: a config (file_in => network_out) => (network_in => file_out)
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_tls");
-    config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, true);
+    config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, false, true);
 
     config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_tls");
 
-    config_add_action(&test_config, "test_action_1", true, "test_network_in", "test_file_out", NULL);
+    config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
     sleep(1);
 
     // Create network_out after network_in to avoid potential reconnect delays
-    config_add_action(&test_config, "test_action_2", true, "test_file_in", "test_network_out", NULL);
+    config_add_action(&test_config, "test_action_2", "test_file_in", "test_network_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
     sleep(1);
 
@@ -227,7 +255,7 @@ void test_syslogng_can_filter_messages(UNUSED void** state) {
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter");
 
     config_add_filter(&test_config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
-    test_action = config_add_action(&test_config, "test_do", true, "test_file_in", "test_file_out", "test_filter");
+    test_action = config_add_action(&test_config, "test_do", "test_file_in", "test_file_out", "test_filter");
     config_add_action_source(test_action, "test_network_in");
 
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
@@ -264,7 +292,7 @@ void test_syslogng_can_use_multiple_filters(UNUSED void** state) {
     config_add_filter(&test_config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
     config_add_filter(&test_config, "test_filter2", "Kern", "All", "EqualOrHigher", "Log", "^myprogram: Hello");
 
-    test_action = config_add_action(&test_config, "test_do", true, "test_file_in", "test_file_out", "test_filter");
+    test_action = config_add_action(&test_config, "test_do", "test_file_in", "test_file_out", "test_filter");
     config_add_action_source(test_action, "test_network_in");
     config_add_action_filter(test_action, "test_filter2");
 
@@ -300,17 +328,17 @@ void test_syslogng_can_block_messages_based_on_severity_action(UNUSED void** sta
     // A Stop action
     config_add_destination_file(&test_config, "test_file_out_stop", "test_template", "file://" TEST_FILE_OUT "_filter_severity_stop");
     config_add_filter(&test_config, "test_filter_stop", "All", "All", "EqualOrHigher", "Stop", "^myprogram: Hello world2");
-    config_add_action(&test_config, "test_severity_stop", true, "test_file_in", "test_file_out_stop", "test_filter_stop");
+    config_add_action(&test_config, "test_severity_stop", "test_file_in", "test_file_out_stop", "test_filter_stop");
 
     // A Block action
     config_add_destination_file(&test_config, "test_file_out_block", "test_template", "file://" TEST_FILE_OUT "_filter_severity_block");
     config_add_filter(&test_config, "test_filter_block", "User", "Notice", "EqualOrHigher", "Block", "^myprogram: Hello");
-    config_add_action(&test_config, "test_severity_block", true, "test_file_in", "test_file_out_block", "test_filter_block");
+    config_add_action(&test_config, "test_severity_block", "test_file_in", "test_file_out_block", "test_filter_block");
 
     // A Log action
     config_add_destination_file(&test_config, "test_file_out_log", "test_template", "file://" TEST_FILE_OUT "_filter_severity_log");
     config_add_filter(&test_config, "test_filter_log", "User,Kern", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
-    config_add_action(&test_config, "test_severity_log", true, "test_file_in", "test_file_out_log", "test_filter_log");
+    config_add_action(&test_config, "test_severity_log", "test_file_in", "test_file_out_log", "test_filter_log");
 
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
 

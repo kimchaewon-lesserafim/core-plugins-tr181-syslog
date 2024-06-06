@@ -81,6 +81,8 @@ int main(void) {
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_by_passing_message_through_own_udp,
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_by_passing_structured_message_through_own_udp,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_by_passing_message_through_own_tls,
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_can_filter_messages,

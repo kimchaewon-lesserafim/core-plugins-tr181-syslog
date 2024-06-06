@@ -88,10 +88,10 @@ amxc_var_t* config_add_source_kernel(amxc_var_t* config, const char* id, const c
 
 amxc_var_t* config_add_destination(amxc_var_t* config, const char* id, const char* type, const char* template);
 amxc_var_t* config_add_destination_file(amxc_var_t* config, const char* id, const char* template, const char* filepath);
-amxc_var_t* config_add_destination_network_local_udp(amxc_var_t* config, const char* id, const char* template, uint32_t port);
-amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool peer_verify);
+amxc_var_t* config_add_destination_network_local_udp(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool structured);
+amxc_var_t* config_add_destination_network_local_tls(amxc_var_t* config, const char* id, const char* template, uint32_t port, bool structured, bool peer_verify);
 
-amxc_var_t* config_add_action(amxc_var_t* config, const char* id, bool structured, const char* source, const char* destination, const char* filter);
+amxc_var_t* config_add_action(amxc_var_t* config, const char* id, const char* source, const char* destination, const char* filter);
 void config_add_action_source(amxc_var_t* action, const char* source);
 void config_add_action_filter(amxc_var_t* action, const char* filter);
 

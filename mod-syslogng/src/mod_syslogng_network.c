@@ -253,6 +253,7 @@ static void syslogng_network_tls_clean(syslogng_network_tls_t* tls) {
 
 bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, FILE* file) {
     bool rv = false;
+    bool structured = GET_BOOL(network, "structured");
     const char* addr = GET_CHAR(network, "address");
     const char* interface = GETP_CHAR(network, "interface.name");
     const char* protocol = GET_CHAR(network, "protocol");
@@ -281,6 +282,9 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
     if(streq("TLS", protocol)) {
         when_false_trace(syslogng_network_tls_parse(network, destination, id, &tls), exit, ERROR, "Failed to parse TLS");
         syslogng_network_tls_populate(&tls, file);
+    }
+    if(structured) {
+        fprintf(file, "\t\tflags(syslog-protocol)\n");
     }
 
 exit:

@@ -15,8 +15,7 @@
                 "system",
                 "kernel",
                 "localhost"
-            ],
-            "structured": false
+            ]
         },
         "wifi": {
             "destinations": [
@@ -27,7 +26,6 @@
                 "system",
                 "kernel"
             ],
-            "structured": false,
             "filters": [
                 "wifi"
             ]
@@ -40,7 +38,6 @@
             "sources": [
                 "system"
             ],
-            "structured": false,
             "filters": [
                 "dhcp"
             ]
@@ -54,7 +51,6 @@
                 "system",
                 "kernel"
             ],
-            "structured": false,
             "filters": [
                 "firewall"
             ]
@@ -67,7 +63,6 @@
             "sources": [
                 "system"
             ],
-            "structured": false,
             "filters": [
                 "lcm"
             ]
