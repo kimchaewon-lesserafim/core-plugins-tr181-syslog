@@ -10,6 +10,10 @@ fi
 
 . $LIBDEBUG
 
+find_early_boot_logs() {
+    find /tmp/ -type f -maxdepth 1 -name syslog_early_boot
+}
+
 find_log_messages_in_dir() {
     if [ -d "$1" ]; then
         find "$1" -type f -maxdepth 1 -name "messages*"
@@ -46,7 +50,7 @@ print_syslog_file()
 dump_syslog()
 {
     show_title "Show all syslog messages"
-    for log_file in $(find_log_files | sort -r)
+    for log_file in $(find_early_boot_logs) $(find_log_files | sort -r)
     do
         print_syslog_file "${log_file}"
     done
