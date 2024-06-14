@@ -84,6 +84,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "mod_syslogng_config.h"
+#include "mod_syslogng_utils.h"
 
 
 typedef unsigned long certificate_hash_t;
@@ -277,7 +278,7 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
     }
     fprintf(file, "\t\tport(%d)\n", port);
     fprintf(file, "\t\ttransport(\"%s\")\n", protocol);
-    if(strcmp("TLS", protocol) == 0) {
+    if(streq("TLS", protocol)) {
         when_false_trace(syslogng_network_tls_parse(network, destination, id, &tls), exit, ERROR, "Failed to parse TLS");
         syslogng_network_tls_populate(&tls, file);
     }

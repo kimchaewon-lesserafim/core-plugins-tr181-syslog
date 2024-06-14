@@ -116,7 +116,7 @@ bool syslog_config_tls_parse_certificate(const char* obj_path, amxc_var_t* cfg_c
     amxc_var_t* obj = NULL;
     amxc_var_t ret;
     amxc_string_t dotted_path_build;
-    const char* dotted_path;
+    const char* dotted_path = NULL;
 
     amxc_var_init(&ret);
 
