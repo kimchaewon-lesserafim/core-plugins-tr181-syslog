@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.3 - 2024-06-17(15:30:18 +0000)
+
+### Other
+
+- - [DebugInformation] Retrieve early syslog logs in debug file
+
 ## Release v1.6.2 - 2024-05-22(21:10:59 +0000)
 
 ### Fixes

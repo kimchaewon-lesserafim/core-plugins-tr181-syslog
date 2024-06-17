@@ -1,3 +1,9 @@
+tr181-syslog (1.6.3) unstable; urgency=medium
+
+  * - [DebugInformation] Retrieve early syslog logs in debug file
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Jun 2024 15:30:19 +0000
+
 tr181-syslog (1.6.2) unstable; urgency=medium
 
   * [TR181-Syslog] crash tr181-syslog
