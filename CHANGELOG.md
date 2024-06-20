@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.4 - 2024-06-20(08:36:24 +0000)
+
+### Other
+
+- - [TR181-Syslog] Implement TLS protocol for source and destination
+
 ## Release v1.6.3 - 2024-06-17(15:30:18 +0000)
 
 ### Other
