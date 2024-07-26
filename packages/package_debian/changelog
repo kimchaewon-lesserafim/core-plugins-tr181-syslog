@@ -1,3 +1,9 @@
+tr181-syslog (1.6.5) unstable; urgency=medium
+
+  * tr181-syslog: package is missing dependency on logrotate
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 26 Jul 2024 13:50:57 +0000
+
 tr181-syslog (1.6.4) unstable; urgency=medium
 
   * - [TR181-Syslog] Implement TLS protocol for source and destination

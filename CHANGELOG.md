@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.5 - 2024-07-26(13:50:56 +0000)
+
+### Other
+
+- tr181-syslog: package is missing dependency on logrotate
+
 ## Release v1.6.4 - 2024-06-20(08:36:24 +0000)
 
 ### Other
