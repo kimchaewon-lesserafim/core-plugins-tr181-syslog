@@ -81,8 +81,8 @@ amxc_var_t* config_add_filter(amxc_var_t* config, const char* id,
 
 amxc_var_t* config_add_source(amxc_var_t* config, const char* id, const char* facility, const char* severity);
 amxc_var_t* config_add_source_file(amxc_var_t* config, const char* id, const char* facility, const char* severity, const char* filepath);
-amxc_var_t* config_add_source_local_udp(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port);
-amxc_var_t* config_add_source_local_tls(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool peer_verify);
+amxc_var_t* config_add_source_local_udp(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool structured);
+amxc_var_t* config_add_source_local_tls(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool structured, bool peer_verify);
 amxc_var_t* config_add_source_system(amxc_var_t* config, const char* id, const char* facility, const char* severity);
 amxc_var_t* config_add_source_kernel(amxc_var_t* config, const char* id, const char* facility, const char* severity);
 

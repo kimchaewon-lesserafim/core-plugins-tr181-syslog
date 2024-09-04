@@ -113,6 +113,7 @@
                         "name": "lo"
                     },
                     "port": 8515,
+                    "structured": false,
                     "tls": {
                         "certificate": {
                             "enabled": true,
@@ -141,6 +142,7 @@
                         "name": "lo"
                     },
                     "port": 8514,
+                    "structured": false,
                     "tls": {
                         "certificate": {
                             "enabled": true,

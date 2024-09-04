@@ -217,6 +217,7 @@ void test_syslog_basic_config_can_be_made_with_a_structured_remote(UNUSED void**
     test_mod_dummy_expect_config_update();
     amxut_dm_load_odl("../odl/test_basic.odl");
     amxut_dm_param_set(bool, "Syslog.Action.test_action.", "StructuredData", true);
+    amxut_dm_param_set(bool, "Syslog.Source.test_source.Network.", "StructuredData", true);
     amxut_bus_handle_events();
 
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");

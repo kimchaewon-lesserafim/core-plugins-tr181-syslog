@@ -258,6 +258,7 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
     const char* interface = GETP_CHAR(network, "interface.name");
     const char* protocol = GET_CHAR(network, "protocol");
     uint32_t port = GET_UINT32(network, "port");
+    const char* driver = NULL;
     syslogng_network_tls_t tls = tls_zeroed;
 
     syslogng_network_tls_init(&tls);
@@ -267,7 +268,15 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
     }
     rv = true;
 
-    fprintf(file, "\tnetwork(\n");
+    if(structured) {
+        // This driver uses the RFC5424 message format with RFC6587 framing
+        driver = "syslog";
+    } else {
+        // This driver uses the RFC3164 message format without framing
+        driver = "network";
+    }
+
+    fprintf(file, "\t%s(\n", driver);
     if(destination) {
         fprintf(file, "\t\t\"%s\"\n", addr);
     } else if(!EMPTY_STRING(interface)) {
@@ -283,10 +292,6 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
         when_false_trace(syslogng_network_tls_parse(network, destination, id, &tls), exit, ERROR, "Failed to parse TLS");
         syslogng_network_tls_populate(&tls, file);
     }
-    if(structured) {
-        fprintf(file, "\t\tflags(syslog-protocol)\n");
-    }
-
 exit:
     syslogng_network_tls_clean(&tls);
     return rv;

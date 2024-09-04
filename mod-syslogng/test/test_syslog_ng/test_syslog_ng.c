@@ -114,7 +114,7 @@ void test_syslogng_supports_a_basic_config(UNUSED void** state) {
     amxc_var_t* test_action = NULL;
 
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_basic");
-    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_basic");
@@ -166,7 +166,7 @@ void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_udp");
     config_add_destination_network_local_udp(&test_config, "test_network_out", NULL, 8514, false);
 
-    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp");
 
@@ -194,7 +194,7 @@ void test_syslogng_by_passing_structured_message_through_own_udp(UNUSED void** s
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_udp_structured");
     config_add_destination_network_local_udp(&test_config, "test_network_out", NULL, 8514, true);
 
-    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp_structured");
 
@@ -222,7 +222,7 @@ void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
     config_add_source_file(&test_config, "test_file_in", "User", "Notice", TEST_FILE_IN "_tls");
     config_add_destination_network_local_tls(&test_config, "test_network_out", NULL, 8514, false, true);
 
-    config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, true);
+    config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, false, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_tls");
 
@@ -249,7 +249,7 @@ void test_syslogng_can_filter_messages(UNUSED void** state) {
     amxc_var_t* test_action = NULL;
 
     config_add_source_file(&test_config, "test_file_in", "Daemon", "Notice", TEST_FILE_IN "_filter");
-    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter");
@@ -284,7 +284,7 @@ void test_syslogng_can_use_multiple_filters(UNUSED void** state) {
     amxc_var_t* test_action = NULL;
 
     config_add_source_file(&test_config, "test_file_in", "Daemon", "Notice", TEST_FILE_IN "_filter_multi");
-    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514);
+    config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
     config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter_multi");

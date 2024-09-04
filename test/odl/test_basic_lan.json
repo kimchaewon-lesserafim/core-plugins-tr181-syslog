@@ -47,7 +47,8 @@
                     "interface": {
                         "name": "br-lan"
                     },
-                    "port": 8514
+                    "port": 8514,
+                    "structured": false
                 }
             ],
             "severity": "All"

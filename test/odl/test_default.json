@@ -128,7 +128,8 @@
                     "interface": {
                         "name": "lo"
                     },
-                    "port": 514
+                    "port": 514,
+                    "structured": false
                 }
             ],
             "severity": "All"

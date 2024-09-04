@@ -179,15 +179,20 @@ static amxc_var_t* config_add_source_local_interface(amxc_var_t* endpoint) {
     return interface;
 }
 
-amxc_var_t* config_add_source_local_udp(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port) {
-    amxc_var_t* source = config_add_source(config, id, facility, severity);
+static amxc_var_t* config_add_source_local_network_endpoint(amxc_var_t* source, const char* id, uint16_t port, const char* protocol, bool structured) {
     amxc_var_t* endpoint = config_add_source_endpoint(source);
-
-    amxc_var_add_key(cstring_t, endpoint, "id", "test_local_udp");
+    amxc_var_add_key(cstring_t, endpoint, "id", id);
     amxc_var_add_key(cstring_t, endpoint, "type", "network");
-    amxc_var_add_key(cstring_t, endpoint, "protocol", "UDP");
+    amxc_var_add_key(cstring_t, endpoint, "protocol", protocol);
     config_add_source_local_interface(endpoint);
     amxc_var_add_key(uint16_t, endpoint, "port", port);
+    amxc_var_add_key(uint16_t, endpoint, "structured", structured);
+    return endpoint;
+}
+
+amxc_var_t* config_add_source_local_udp(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool structured) {
+    amxc_var_t* source = config_add_source(config, id, facility, severity);
+    config_add_source_local_network_endpoint(source, "test_local_udp", port, "UDP", structured);
     return source;
 }
 
@@ -203,18 +208,11 @@ static amxc_var_t* config_set_tls_certificate(amxc_var_t* certificate, const cha
     return certificate;
 }
 
-amxc_var_t* config_add_source_local_tls(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool peer_verify) {
+amxc_var_t* config_add_source_local_tls(amxc_var_t* config, const char* id, const char* facility, const char* severity, uint16_t port, bool structured, bool peer_verify) {
     amxc_var_t* source = config_add_source(config, id, facility, severity);
-    amxc_var_t* endpoint = config_add_source_endpoint(source);
+    amxc_var_t* endpoint = config_add_source_local_network_endpoint(source, "test_local_tls", port, "TLS", structured);
     amxc_var_t* tls = amxc_var_add_new_key(endpoint, "tls");
     amxc_var_set_type(tls, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_add_key(cstring_t, endpoint, "id", "test_local_tls");
-    amxc_var_add_key(cstring_t, endpoint, "type", "network");
-    amxc_var_add_key(cstring_t, endpoint, "protocol", "TLS");
-    config_add_source_local_interface(endpoint);
-    amxc_var_add_key(uint16_t, endpoint, "port", port);
-
     config_set_tls_certificate(amxc_var_add_new_key(tls, "certificate"), CERTIFICATES_LOCATION, "source.crt", "source.key");
     config_set_tls_certificate(amxc_var_add_new_key(tls, "ca_certificate"), CERTIFICATES_LOCATION, "root.pem", NULL);
     amxc_var_add_key(uint32_t, tls, "verify", peer_verify);

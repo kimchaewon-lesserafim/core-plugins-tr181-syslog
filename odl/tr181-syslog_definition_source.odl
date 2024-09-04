@@ -155,6 +155,15 @@
                 }
 
                 /**
+                * This feature represents the ability to receive log messages in structured-data format.
+                *
+                * Reference RFC5424(The Syslog Protocol).
+                *
+                * @version V1.0
+                */
+                %persistent bool '${prefix_}StructuredData' = false;
+
+                /**
                 * Certificate that must be used by the syslog service.
                 * Only applicable when Protocol is set to TLS
                 *

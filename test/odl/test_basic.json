@@ -47,7 +47,8 @@
                     "interface": {
                         "name": "lo"
                     },
-                    "port": 8514
+                    "port": 8514,
+                    "structured": false
                 }
             ],
             "severity": "All"
