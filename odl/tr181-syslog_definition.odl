@@ -23,11 +23,17 @@
          * Disabled (Indicates that the Syslog service is disabled)
          * Enabled (Indicates that the Syslog service is enabled)
          * Error (Indicates that the Syslog service has encountered an error, OPTIONAL)
-         * Error_Misconfigured: (Enable = true and a misconfiguration was encountered)
          *
          * @version V1.0
          */
-        %read-only string Status;
+        %read-only string Status {
+            default "Disabled";
+            on action validate call check_enum [
+                "Disabled",
+                "Enabled",
+                "Error"
+            ];
+        }
 
         /**
          * Syslog controller

@@ -114,7 +114,7 @@ static void syslog_status_update(void) {
     SAH_TRACEZ_IN(ME);
     const char* status = "Error";
     when_false_status(syslog_dm_get_enable(), exit, status = "Disabled");
-    when_false_status(syslog.status.dm_valid, exit, status = "Error_Misconfigured");
+    when_false(syslog.status.dm_valid, exit);
     when_false(syslog.status.updated, exit);
     when_str_empty(syslog.status.controller, exit);
     status = syslog.status.controller;
