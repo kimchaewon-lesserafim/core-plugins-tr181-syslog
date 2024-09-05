@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.7 - 2024-09-05(11:13:48 +0000)
+
+### Other
+
+- - [Tr181-syslog] Implement Syslog.Action.{i}.StructuredData
+
 ## Release v1.6.6 - 2024-07-26(14:11:45 +0000)
 
 ### Other

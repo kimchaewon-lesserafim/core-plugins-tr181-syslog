@@ -1,3 +1,9 @@
+tr181-syslog (1.6.7) unstable; urgency=medium
+
+  * - [Tr181-syslog] Implement Syslog.Action.{i}.StructuredData
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 05 Sep 2024 11:13:48 +0000
+
 tr181-syslog (1.6.6) unstable; urgency=medium
 
   * - [amx] Failing to restart processes with init scripts
