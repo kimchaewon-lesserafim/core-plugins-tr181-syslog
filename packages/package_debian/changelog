@@ -1,3 +1,9 @@
+tr181-syslog (1.6.8) unstable; urgency=medium
+
+  * - [TR181-Syslog] Add odl validation for  Device.Syslog.Status
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 05 Sep 2024 11:37:12 +0000
+
 tr181-syslog (1.6.7) unstable; urgency=medium
 
   * - [Tr181-syslog] Implement Syslog.Action.{i}.StructuredData

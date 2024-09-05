@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.8 - 2024-09-05(11:37:11 +0000)
+
+### Other
+
+- - [TR181-Syslog] Add odl validation for  Device.Syslog.Status
+
 ## Release v1.6.7 - 2024-09-05(11:13:48 +0000)
 
 ### Other
