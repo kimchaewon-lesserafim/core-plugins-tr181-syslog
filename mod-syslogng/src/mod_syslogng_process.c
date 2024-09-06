@@ -189,6 +189,12 @@ static void subproc_read_fd(const char* origin, int fd) {
             SAH_TRACEZ_INFO(PROC_ZONE, "sub %s: %s", origin, buf);
             continue;
         }
+        if(strstr(buf, "Error opening plugin module; module='http', error='Error relocating /usr/lib/syslog-ng/libhttp.so: deflateEnd: symbol not found'") != NULL) {
+            // This message is always logged at boot but doesn't cause issues.
+            // Lowering log level so it causes less confusion during debugging
+            SAH_TRACEZ_INFO(PROC_ZONE, "sub %s: %s", origin, buf);
+            continue;
+        }
         SAH_TRACEZ_WARNING(PROC_ZONE, "sub %s: %s", origin, buf);
     }
 exit:
