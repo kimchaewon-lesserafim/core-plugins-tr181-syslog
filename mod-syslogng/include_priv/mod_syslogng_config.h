@@ -92,6 +92,16 @@ typedef struct {
     amxc_var_t persist_names;
 } syslogng_config_populator_t;
 
+typedef enum {
+    INSTANCE_TYPE_HEADER,
+    INSTANCE_TYPE_TEMPLATE,
+    INSTANCE_TYPE_FILTER,
+    INSTANCE_TYPE_SOURCE,
+    INSTANCE_TYPE_DESTINATION,
+    INSTANCE_TYPE_ACTION,
+    INSTANCE_TYPE_FOOTER,
+} syslogng_config_instance_index_t;
+
 typedef bool (syslogng_parse_t)(amxc_var_t* config);
 typedef bool (syslogng_parse_instance_t)(amxd_object_t* instance, amxc_var_t* config);
 typedef bool (syslogng_populate_t)(syslogng_config_populator_t* populator);
@@ -119,6 +129,11 @@ bool syslogng_destinations_populate(syslogng_config_populator_t* populator);
 bool syslogng_actions_populate(syslogng_config_populator_t* populator);
 
 bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, syslogng_config_populator_t* populator);
+
+bool syslogng_config_populate_unique_persist_name(syslogng_config_populator_t* populator,
+                                                  syslogng_config_instance_index_t instance_idx,
+                                                  const char* type,
+                                                  const char* implicit_id);
 
 #ifdef __cplusplus
 }

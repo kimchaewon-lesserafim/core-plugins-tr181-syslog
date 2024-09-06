@@ -177,6 +177,42 @@ static bool syslogng_config_populate_footer(syslogng_config_populator_t* populat
                              "@include \"%s\"\n", syslogng_config.inc_dir);
 }
 
+bool syslogng_config_populate_unique_persist_name(syslogng_config_populator_t* populator,
+                                                  syslogng_config_instance_index_t instance_idx,
+                                                  const char* type,
+                                                  const char* implicit_id) {
+    bool rv = false;
+    const char* instance_name = (syslogng_config_instances[instance_idx]).name;
+    const char* index_key = NULL;
+    amxc_var_t* index_var = NULL;
+    int32_t index = 0;
+    amxc_string_t index_key_builder;
+    amxc_string_init(&index_key_builder, 0);
+
+    when_str_empty_trace(instance_name, exit, ERROR, "Failed to lookup instance(%d) name", instance_idx);
+
+    when_failed_trace(amxc_string_setf(&index_key_builder, "%s_%s_%s", instance_name, type, implicit_id),
+                      exit, ERROR, "Failed to build persist-name key: %d %s %s",
+                      instance_idx, type, implicit_id);
+    index_key = amxc_string_get(&index_key_builder, 0);
+    when_str_empty_trace(index_key, exit, ERROR, "Failed to get persist-name key: %d %s %s",
+                         instance_idx, type, implicit_id);
+
+    index_var = GET_ARG(&populator->persist_names, index_key);
+    if(index_var == NULL) {
+        amxc_var_add_key(int32_t, &populator->persist_names, index_key, 1);
+    } else {
+        index = GET_INT32(index_var, NULL);
+        amxc_var_set(int32_t, index_var, index + 1);
+
+        when_false(syslogng_populate(populator, "\t\tpersist-name(\"%s\")\n", index_key), exit);
+    }
+    rv = true;
+exit:
+    amxc_string_clean(&index_key_builder);
+    return rv;
+}
+
 static void syslogng_config_populator_init(syslogng_config_populator_t* populator, amxc_var_t* config) {
     *populator = (syslogng_config_populator_t) {
         .config = config,

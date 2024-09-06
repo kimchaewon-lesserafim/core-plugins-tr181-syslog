@@ -85,6 +85,8 @@ int main(void) {
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_by_passing_message_through_own_tls,
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
+        cmocka_unit_test_setup_teardown(test_syslogng_supports_2_actions_logging_to_the_same_file,
+                                        test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_can_filter_messages,
                                         test_syslog_ng_setup, test_syslog_ng_teardown),
         cmocka_unit_test_setup_teardown(test_syslogng_can_use_multiple_filters,

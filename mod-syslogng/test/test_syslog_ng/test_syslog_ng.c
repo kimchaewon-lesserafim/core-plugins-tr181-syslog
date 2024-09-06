@@ -244,6 +244,41 @@ void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
     test_assert_file_line_count(TEST_FILE_OUT "_tls", 1);
 }
 
+void test_syslogng_supports_2_actions_logging_to_the_same_file(UNUSED void** state) {
+    // GIVEN: a config
+    // file_in_1 => file_out
+    // file_in_2 => file_out
+    // GIVEN: a config file_in => file_out
+    config_add_source_file(&test_config, "test_file_in_1", "User", "Notice", TEST_FILE_IN "_double_dest_1");
+    config_add_source_file(&test_config, "test_file_in_2", "User", "Notice", TEST_FILE_IN "_double_dest_2");
+
+    config_add_template(&test_config, "test_template_1", "\"TEST_OUT ${MESSAGE}\\n\"", false);
+    config_add_template(&test_config, "test_template_2", "\"TEST_OUT ${MESSAGE}\\n\"", false);
+
+    config_add_destination_file(&test_config, "test_file_out_1", "test_template_1", "file://" TEST_FILE_OUT "_double_dest");
+    config_add_destination_file(&test_config, "test_file_out_2", "test_template_2", "file://" TEST_FILE_OUT "_double_dest");
+
+    config_add_action(&test_config, "test_double_dest_1", "test_file_in_1", "test_file_out_1", NULL);
+    config_add_action(&test_config, "test_double_dest_2", "test_file_in_2", "test_file_out_2", NULL);
+
+    assert_int_equal(test_trigger_config_update(true, &test_config), 0);
+
+
+    // WHEN: the first input file is appended
+    test_append_str_to_file("User.Notice Hello first world!", TEST_FILE_IN "_double_dest_1");
+
+    // THEN: the output file should contain our first message
+    test_wait_for_file_line(TEST_FILE_OUT "_double_dest", "TEST_OUT Hello first world!\n", 5000);
+    test_assert_file_line_count(TEST_FILE_OUT "_double_dest", 1);
+
+    // WHEN: the second input file is appended
+    test_append_str_to_file("User.Notice Hello second world!", TEST_FILE_IN "_double_dest_2");
+
+    // THEN: the output file should contain our second message
+    test_wait_for_file_line(TEST_FILE_OUT "_double_dest", "TEST_OUT Hello second world!\n", 5000);
+    test_assert_file_line_count(TEST_FILE_OUT "_double_dest", 2);
+}
+
 void test_syslogng_can_filter_messages(UNUSED void** state) {
     // GIVEN: a config file_in => filter => file_out
     amxc_var_t* test_action = NULL;
