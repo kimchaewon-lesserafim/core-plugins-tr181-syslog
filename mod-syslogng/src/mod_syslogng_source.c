@@ -104,15 +104,15 @@ exit:
     return type;
 }
 
-static bool syslogng_source_populate_file(amxc_var_t* source, FILE* fp) {
+static bool syslogng_source_populate_file(amxc_var_t* source, syslogng_config_populator_t* populator) {
     const char* filepath = GET_CHAR(source, "filepath");
 
-    return fprintf_success(fp, "\tfile(\"%s\"", filepath);
+    return syslogng_populate(populator, "\tfile(\"%s\"", filepath);
 }
 
-static bool syslogng_source_populate_system(FILE* fp) {
+static bool syslogng_source_populate_system(syslogng_config_populator_t* populator) {
     bool rv = true;
-    rv &= fprintf_success(fp, "\tunix-dgram(\"/dev/log\"\n");
+    rv &= syslogng_populate(populator, "\tunix-dgram(\"/dev/log\"\n");
     /*
      * Messages in /dev/log arrive with UTC timestamps but without timezone information.
      * e.g. 10:15:11 (+00:00)
@@ -125,24 +125,24 @@ static bool syslogng_source_populate_system(FILE* fp) {
      * and use the timestamp(+local timezone) associated with when syslog-ng received the messages instead.
      * e.g. 4:15:11-06:00
      */
-    rv &= fprintf_success(fp, "\t\tkeep-timestamp(no)\n");
+    rv &= syslogng_populate(populator, "\t\tkeep-timestamp(no)\n");
     return rv;
 }
 
-static bool syslogng_source_populate_kernel(FILE* fp) {
-    return fprintf_success(fp, "\tfile(\"/proc/kmsg\" program_override(\"kernel\") flags(kernel)");
+static bool syslogng_source_populate_kernel(syslogng_config_populator_t* populator) {
+    return syslogng_populate(populator, "\tfile(\"/proc/kmsg\" program_override(\"kernel\") flags(kernel)");
 }
 
-static bool make_entity_multi_line(bool* multiline, FILE* fp) {
+static bool make_entity_multi_line(bool* multiline, syslogng_config_populator_t* populator) {
     bool rv = true;
     when_true(*multiline, exit);
-    rv = fprintf_success(fp, "\n");
+    rv = syslogng_populate(populator, "\n");
     *multiline = true;
 exit:
     return rv;
 }
 
-static bool syslogng_source_populate_endpoint(const char* id, amxc_var_t* source, const char* default_facility, const char* default_severity, FILE* fp) {
+static bool syslogng_source_populate_endpoint(const char* id, amxc_var_t* source, const char* default_facility, const char* default_severity, syslogng_config_populator_t* populator) {
     bool rv = false;
     bool multiline = false;
     syslogng_source_type_t type = syslogng_source_type_parse(GET_CHAR(source, "type"));
@@ -152,39 +152,39 @@ static bool syslogng_source_populate_endpoint(const char* id, amxc_var_t* source
 
     switch(type) {
     case SOURCE_TYPE_FILE:
-        rv &= syslogng_source_populate_file(source, fp);
+        rv &= syslogng_source_populate_file(source, populator);
         break;
     case SOURCE_TYPE_NETWORK:
-        rv &= syslogng_network_populate(source, false, id, fp);
+        rv &= syslogng_network_populate(source, false, id, populator);
         multiline = true;
         break;
     case SOURCE_TYPE_SYSTEM:
-        rv &= syslogng_source_populate_system(fp);
+        rv &= syslogng_source_populate_system(populator);
         multiline = true;
         break;
     case SOURCE_TYPE_KERNEL:
-        rv &= syslogng_source_populate_kernel(fp);
+        rv &= syslogng_source_populate_kernel(populator);
         break;
     case SOURCE_TYPE_UNKNOWN:
         break;
     }
     if(!EMPTY_STRING(default_facility) && !streq(default_facility, "All")) {
-        rv &= make_entity_multi_line(&multiline, fp);
-        rv &= fprintf_success(fp, "\t\tdefault-facility(%s)\n", default_facility);
+        rv &= make_entity_multi_line(&multiline, populator);
+        rv &= syslogng_populate(populator, "\t\tdefault-facility(%s)\n", default_facility);
     }
     if(!EMPTY_STRING(default_severity) && !streq(default_severity, "All") && !streq(default_severity, "None")) {
-        rv &= make_entity_multi_line(&multiline, fp);
-        rv &= fprintf_success(fp, "\t\tdefault-priority(%s)\n", default_severity);
+        rv &= make_entity_multi_line(&multiline, populator);
+        rv &= syslogng_populate(populator, "\t\tdefault-priority(%s)\n", default_severity);
     }
     if(multiline) {
-        rv &= fprintf_success(fp, "\t");
+        rv &= syslogng_populate(populator, "\t");
     }
-    rv &= fprintf_success(fp, ");\n");
+    rv &= syslogng_populate(populator, ");\n");
 exit:
     return rv;
 }
 
-static bool syslogng_source_populate(const char* id, amxc_var_t* source, FILE* fp) {
+static bool syslogng_source_populate(const char* id, amxc_var_t* source, syslogng_config_populator_t* populator) {
     uint32_t ep_id = 0;
     bool rv = false;
     const char* default_facility = GET_CHAR(source, "facility");
@@ -193,30 +193,30 @@ static bool syslogng_source_populate(const char* id, amxc_var_t* source, FILE* f
     when_str_empty_trace(id, exit, ERROR, "source missing id");
     rv = true;
 
-    rv &= fprintf_success(fp, "\n"
-                          "source s_%s {\n", id);
+    rv &= syslogng_populate(populator, "\n"
+                            "source s_%s {\n", id);
     amxc_var_for_each(endpoint, GET_ARG(source, "endpoints")) {
         ep_id++;
-        if(!syslogng_source_populate_endpoint(id, endpoint, default_facility, default_severity, fp)) {
+        if(!syslogng_source_populate_endpoint(id, endpoint, default_facility, default_severity, populator)) {
             SAH_TRACEZ_WARNING(ME, "populate source endpoint failed: %s(%d)", id, ep_id);
             rv = false;
         }
     }
-    rv &= fprintf_success(fp, "};\n");
+    rv &= syslogng_populate(populator, "};\n");
 exit:
     return rv;
 }
 
-bool syslogng_sources_populate(amxc_var_t* config, FILE* fp) {
+bool syslogng_sources_populate(syslogng_config_populator_t* populator) {
     bool rv = false;
-
-    when_null_trace(config, exit, ERROR, "");
-    when_null_trace(fp, exit, ERROR, "");
+    when_null_trace(populator, exit, ERROR, "");
+    when_null_trace(populator->config, exit, ERROR, "");
+    when_null_trace(populator->fp, exit, ERROR, "");
     rv = true;
 
-    amxc_var_for_each(source, GET_ARG(config, "sources")) {
+    amxc_var_for_each(source, GET_ARG(populator->config, "sources")) {
         const char* id = amxc_var_key(source);
-        if(!syslogng_source_populate(id, source, fp)) {
+        if(!syslogng_source_populate(id, source, populator)) {
             SAH_TRACEZ_WARNING(ME, "populate source failed: %s", id);
             rv = false;
         }

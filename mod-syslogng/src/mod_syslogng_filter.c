@@ -80,7 +80,7 @@
 #include "mod_syslogng_utils.h"
 
 
-static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* fp) {
+static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, syslogng_config_populator_t* populator) {
     bool rv = false;
     bool has_rules = false;
     const char* indent = "\t";
@@ -98,68 +98,74 @@ static bool syslogng_filter_populate(const char* id, amxc_var_t* filter, FILE* f
 
     when_false_trace(has_facility || has_severity || has_pattern, exit, ERROR, "Filter has no rules. Dropping");
 
-    when_false_trace(fprintf(fp,
-                             "\n"
-                             "filter f_%s {\n", id) > 0, exit, ERROR, "");
+    when_false_trace(syslogng_populate(populator,
+                                       "\n"
+                                       "filter f_%s {\n", id),
+                     exit, ERROR, "");
 
     if(negated) {
-        when_false_trace(fprintf(fp, "%snot (\n", indent) > 0, exit, ERROR, "");
+        when_false_trace(syslogng_populate(populator, "%snot (\n", indent), exit, ERROR, "");
         indent = "\t\t";
     }
 
     if(has_facility) {
-        when_false_trace(fprintf(fp, "%sfacility(%s)", indent, facility) > 0, exit, ERROR, "");
+        when_false_trace(syslogng_populate(populator, "%sfacility(%s)", indent, facility), exit, ERROR, "");
         has_rules = true;
     }
 
     if(has_severity) {
         if(has_rules) {
-            when_false_trace(fprintf(fp,
-                                     "\n"
-                                     "%sand\n", indent) > 0, exit, ERROR, "");
+            when_false_trace(syslogng_populate(populator,
+                                               "\n"
+                                               "%sand\n", indent), exit, ERROR, "");
         }
 
-        when_false_trace(fprintf(fp, "%sseverity(%s%s)",
-                                 indent,
-                                 severity,
-                                 streq(severity_cmp, "EqualOrHigher") ? "..Emergency" : ""
-                                 ) > 0, exit, ERROR, "");
+        when_false_trace(syslogng_populate(populator, "%sseverity(%s%s)",
+                                           indent,
+                                           severity,
+                                           streq(severity_cmp, "EqualOrHigher") ? "..Emergency" : ""
+                                           ),
+                         exit, ERROR, "");
         has_rules = true;
     }
 
     if(has_pattern) {
         if(has_rules) {
-            when_false_trace(fprintf(fp,
-                                     "\n"
-                                     "%sand\n", indent) > 0, exit, ERROR, "");
+            when_false_trace(syslogng_populate(populator,
+                                               "\n"
+                                               "%sand\n", indent),
+                             exit, ERROR, "");
         }
-        when_false_trace(fprintf(fp, "%smatch(\"%s\" template(\"${PROGRAM}: ${MESSAGE}\") flags(disable-jit))",
-                                 indent, pattern) > 0, exit, ERROR, "");
+        when_false_trace(syslogng_populate(populator, "%smatch(\"%s\" template(\"${PROGRAM}: ${MESSAGE}\") flags(disable-jit))",
+                                           indent, pattern),
+                         exit, ERROR, "");
     }
 
     if(negated) {
-        when_false_trace(fprintf(fp,
-                                 "\n"
-                                 "\t)") > 0, exit, ERROR, "");
+        when_false_trace(syslogng_populate(populator,
+                                           "\n"
+                                           "\t)"),
+                         exit, ERROR, "");
     }
-    when_false_trace(fprintf(fp,
-                             ";\n"
-                             "};\n") > 0, exit, ERROR, "");
+    when_false_trace(syslogng_populate(populator,
+                                       ";\n"
+                                       "};\n"),
+                     exit, ERROR, "");
 
     rv = true;
 exit:
     return rv;
 }
 
-bool syslogng_filters_populate(amxc_var_t* config, FILE* fp) {
+bool syslogng_filters_populate(syslogng_config_populator_t* populator) {
     bool rv = false;
-    amxc_var_t* filters = amxc_var_get_key(config, "filters", AMXC_VAR_FLAG_DEFAULT);
+    amxc_var_t* filters = amxc_var_get_key(populator->config, "filters", AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(filters, exit, ERROR, "filters key missing");
-    when_null_trace(fp, exit, ERROR, "fp is NULL");
+    when_null_trace(populator->fp, exit, ERROR, "fp is NULL");
 
     amxc_var_for_each(filter, filters) {
         const char* id = amxc_var_key(filter);
-        when_false_trace(syslogng_filter_populate(id, filter, fp), exit,
+        when_false_trace(syslogng_filter_populate(id, filter, populator), exit,
                          ERROR, "failed to populate filter(%s)", id);
     }
 

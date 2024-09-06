@@ -225,22 +225,22 @@ exit:
     return rv;
 }
 
-static void syslogng_network_tls_populate(syslogng_network_tls_t* tls, FILE* file) {
+static void syslogng_network_tls_populate(syslogng_network_tls_t* tls, syslogng_config_populator_t* populator) {
     const char* ca_dir = amxc_string_get(&tls->ca_dir, 0);
-    fprintf(file, "\t\ttls(\n");
+    syslogng_populate(populator, "\t\ttls(\n");
     if(!EMPTY_STRING(ca_dir)) {
-        fprintf(file, "\t\t\tca_dir(\"%s\")\n", ca_dir);
+        syslogng_populate(populator, "\t\t\tca_dir(\"%s\")\n", ca_dir);
     }
     if(!EMPTY_STRING(tls->certificate.dir) &&
        !EMPTY_STRING(tls->certificate.cert) &&
        !EMPTY_STRING(tls->certificate.key)) {
-        fprintf(file, "\t\t\tcert-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.cert);
-        fprintf(file, "\t\t\tkey-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.key);
+        syslogng_populate(populator, "\t\t\tcert-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.cert);
+        syslogng_populate(populator, "\t\t\tkey-file(\"%s/%s\")\n", tls->certificate.dir, tls->certificate.key);
     }
     if(!tls->peer_verify) {
-        fprintf(file, "\t\t\tpeer-verify(no)\n");
+        syslogng_populate(populator, "\t\t\tpeer-verify(no)\n");
     }
-    fprintf(file, "\t\t)\n");
+    syslogng_populate(populator, "\t\t)\n");
 }
 
 static void syslogng_network_tls_init(syslogng_network_tls_t* tls) {
@@ -251,7 +251,7 @@ static void syslogng_network_tls_clean(syslogng_network_tls_t* tls) {
     amxc_string_clean(&tls->ca_dir);
 }
 
-bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, FILE* file) {
+bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, syslogng_config_populator_t* populator) {
     bool rv = false;
     bool structured = GET_BOOL(network, "structured");
     const char* addr = GET_CHAR(network, "address");
@@ -276,21 +276,21 @@ bool syslogng_network_populate(amxc_var_t* network, bool destination, const char
         driver = "network";
     }
 
-    fprintf(file, "\t%s(\n", driver);
+    syslogng_populate(populator, "\t%s(\n", driver);
     if(destination) {
-        fprintf(file, "\t\t\"%s\"\n", addr);
+        syslogng_populate(populator, "\t\t\"%s\"\n", addr);
     } else if(!EMPTY_STRING(interface)) {
-        fprintf(file, "\t\tinterface(%s)\n", interface);
+        syslogng_populate(populator, "\t\tinterface(%s)\n", interface);
     } else if(!EMPTY_STRING(addr)) {
-        fprintf(file, "\t\tip(%s)\n", addr);
+        syslogng_populate(populator, "\t\tip(%s)\n", addr);
     } else {
-        fprintf(file, "\t\tip(0.0.0.0)\n");
+        syslogng_populate(populator, "\t\tip(0.0.0.0)\n");
     }
-    fprintf(file, "\t\tport(%d)\n", port);
-    fprintf(file, "\t\ttransport(\"%s\")\n", protocol);
+    syslogng_populate(populator, "\t\tport(%d)\n", port);
+    syslogng_populate(populator, "\t\ttransport(\"%s\")\n", protocol);
     if(streq("TLS", protocol)) {
         when_false_trace(syslogng_network_tls_parse(network, destination, id, &tls), exit, ERROR, "Failed to parse TLS");
-        syslogng_network_tls_populate(&tls, file);
+        syslogng_network_tls_populate(&tls, populator);
     }
 exit:
     syslogng_network_tls_clean(&tls);

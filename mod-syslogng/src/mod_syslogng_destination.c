@@ -85,10 +85,10 @@ typedef enum {
     DESTINATION_TYPE_NETWORK,
 } syslogng_destination_type_t;
 
-static bool make_entity_multi_line(bool* multiline, FILE* fp) {
+static bool make_entity_multi_line(bool* multiline, syslogng_config_populator_t* populator) {
     bool rv = true;
     when_true(*multiline, exit);
-    rv &= fprintf_success(fp, "\n");
+    rv &= syslogng_populate(populator, "\n");
     *multiline = true;
 exit:
     return rv;
@@ -107,7 +107,7 @@ exit:
     return type;
 }
 
-static bool syslogng_destination_populate_file(amxc_var_t* destination, FILE* file) {
+static bool syslogng_destination_populate_file(amxc_var_t* destination, syslogng_config_populator_t* populator) {
     const char* filepath = GET_CHAR(destination, "filepath");
     if(strncmp(filepath, "file://", strlen("file://")) == 0) {
         filepath = filepath + strlen("file://");
@@ -116,20 +116,20 @@ static bool syslogng_destination_populate_file(amxc_var_t* destination, FILE* fi
         filepath = filepath + strlen("file:");
     }
 
-    return fprintf_success(file, "\tfile(\"%s\"", filepath);
+    return syslogng_populate(populator, "\tfile(\"%s\"", filepath);
 }
 
-static bool syslogng_destination_populate_template(amxc_var_t* destination, bool* multiline, FILE* fp) {
+static bool syslogng_destination_populate_template(amxc_var_t* destination, bool* multiline, syslogng_config_populator_t* populator) {
     bool rv = true;
     const char* template = GET_CHAR(destination, "template");
     when_str_empty(template, exit);
-    rv &= make_entity_multi_line(multiline, fp);
-    rv &= fprintf_success(fp, "\t\ttemplate(t_%s)\n", template);
+    rv &= make_entity_multi_line(multiline, populator);
+    rv &= syslogng_populate(populator, "\t\ttemplate(t_%s)\n", template);
 exit:
     return rv;
 }
 
-static bool syslogng_destination_populate(const char* id, amxc_var_t* destination, FILE* fp) {
+static bool syslogng_destination_populate(const char* id, amxc_var_t* destination, syslogng_config_populator_t* populator) {
     bool rv = false;
     bool multiline = false;
     syslogng_destination_type_t type = syslogng_destination_parse(GET_CHAR(destination, "type"));
@@ -137,40 +137,41 @@ static bool syslogng_destination_populate(const char* id, amxc_var_t* destinatio
     when_true_trace(type == DESTINATION_TYPE_UNKNOWN, exit, ERROR, "invalid destination(%s) type %s", id, GET_CHAR(destination, "type"));
     rv = true;
 
-    rv &= fprintf_success(fp,
-                          "\n"
-                          "destination d_%s {\n", id);
+    rv &= syslogng_populate(populator,
+                            "\n"
+                            "destination d_%s {\n", id);
     switch(type) {
     case DESTINATION_TYPE_NETWORK:
-        rv &= syslogng_network_populate(destination, true, id, fp);
+        rv &= syslogng_network_populate(destination, true, id, populator);
         multiline = true;
         break;
     case DESTINATION_TYPE_FILE:
-        rv &= syslogng_destination_populate_file(destination, fp);
+        rv &= syslogng_destination_populate_file(destination, populator);
         break;
     case DESTINATION_TYPE_UNKNOWN:
         break;
     }
-    rv &= syslogng_destination_populate_template(destination, &multiline, fp);
+    rv &= syslogng_destination_populate_template(destination, &multiline, populator);
     if(multiline) {
-        rv &= fprintf_success(fp, "\t");
+        rv &= syslogng_populate(populator, "\t");
     }
-    rv &= fprintf_success(fp,
-                          ");\n"
-                          "};\n");
+    rv &= syslogng_populate(populator,
+                            ");\n"
+                            "};\n");
 exit:
     return rv;
 }
 
-bool syslogng_destinations_populate(amxc_var_t* config, FILE* fp) {
+bool syslogng_destinations_populate(syslogng_config_populator_t* populator) {
     bool rv = false;
-    when_null(config, exit);
-    when_null(fp, exit);
+    when_null(populator, exit);
+    when_null(populator->config, exit);
+    when_null(populator->fp, exit);
     rv = true;
 
-    amxc_var_for_each(destination, GET_ARG(config, "destinations")) {
+    amxc_var_for_each(destination, GET_ARG(populator->config, "destinations")) {
         const char* id = amxc_var_key(destination);
-        if(!syslogng_destination_populate(id, destination, fp)) {
+        if(!syslogng_destination_populate(id, destination, populator)) {
             rv = false;
             SAH_TRACEZ_WARNING(ME, "populate destination failed: %s", id);
         }

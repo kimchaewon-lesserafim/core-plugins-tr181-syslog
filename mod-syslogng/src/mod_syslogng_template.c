@@ -78,38 +78,38 @@
 
 #include "mod_syslogng_config.h"
 
-static bool syslogng_template_populate(const char* id, amxc_var_t* template, FILE* fp) {
+static bool syslogng_template_populate(const char* id, amxc_var_t* template, syslogng_config_populator_t* populator) {
     bool rv = false;
     const char* expr = GET_CHAR(template, "expr");
     bool escape = GET_BOOL(template, "escape");
 
     when_str_empty(expr, exit);
 
-    when_false(fprintf_success(fp,
-                               "\n"
-                               "template t_%s {\n"
-                               "\ttemplate(%s);\n"
-                               "%s"
-                               "};\n",
-                               id,
-                               expr,
-                               escape ? "\ttemplate-escape(yes);\n" : ""
-                               ), exit);
+    when_false(syslogng_populate(populator,
+                                 "\n"
+                                 "template t_%s {\n"
+                                 "\ttemplate(%s);\n"
+                                 "%s"
+                                 "};\n",
+                                 id,
+                                 expr,
+                                 escape ? "\ttemplate-escape(yes);\n" : ""
+                                 ), exit);
 
     rv = true;
 exit:
     return rv;
 }
 
-bool syslogng_templates_populate(amxc_var_t* config, FILE* fp) {
+bool syslogng_templates_populate(syslogng_config_populator_t* populator) {
     bool rv = false;
-    amxc_var_t* templates = amxc_var_get_key(config, "templates", AMXC_VAR_FLAG_DEFAULT);
+    amxc_var_t* templates = amxc_var_get_key(populator->config, "templates", AMXC_VAR_FLAG_DEFAULT);
     when_null_trace(templates, exit, ERROR, "templates key missing");
-    when_null_trace(fp, exit, ERROR, "fp is NULL");
+    when_null_trace(populator->fp, exit, ERROR, "fp is NULL");
 
     amxc_var_for_each(template, templates) {
         const char* id = amxc_var_key(template);
-        when_false_trace(syslogng_template_populate(id, template, fp), exit,
+        when_false_trace(syslogng_template_populate(id, template, populator), exit,
                          ERROR, "failed to populate template(%s)", id);
     }
 

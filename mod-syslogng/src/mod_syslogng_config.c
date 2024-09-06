@@ -70,8 +70,8 @@
 #define SYSLOG_CONFIG_BASE "/etc/syslog-ng"
 #define SYSLOG_RUN_DIR "/var/run/tr181-syslog"
 
-static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp);
-static bool syslogng_config_populate_footer(amxc_var_t* config, FILE* fp);
+static bool syslogng_config_populate_header(syslogng_config_populator_t* populator);
+static bool syslogng_config_populate_footer(syslogng_config_populator_t* populator);
 
 syslogng_config_t syslogng_config = {
     .file = SYSLOG_CONFIG_BASE ".conf",
@@ -95,40 +95,53 @@ syslogng_config_instances_t syslogng_config_instances[] = {
     {0}
 };
 
-static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp) {
-    bool rv = true;
-    amxc_var_t* options = GET_ARG(config, "options");
+bool syslogng_populate(syslogng_config_populator_t* populator, const char* fmt, ...) {
+    bool rv = false;
+    va_list args;
 
-    rv &= fprintf_success(fp,
-                          "#############################################\n"
-                          "# tr181-syslog generated syslog-ng.conf file\n"
-                          "#############################################\n"
-                          "\n"
-                          "@version: %d.%d\n"
-                          "\n"
-                          "@include \"scl.conf\"\n"  // SCL: syslog configuration library (include extra functionality)
-                          "\n",
-                          syslogng_config.version.major,
-                          syslogng_config.version.minor);
+    when_null(populator->fp, exit);
+
+    va_start(args, fmt);
+    rv = vfprintf(populator->fp, fmt, args) > 0;
+    va_end(args);
+exit:
+    return rv;
+}
+
+static bool syslogng_config_populate_header(syslogng_config_populator_t* populator) {
+    bool rv = true;
+    amxc_var_t* options = GET_ARG(populator->config, "options");
+
+    rv &= syslogng_populate(populator,
+                            "#############################################\n"
+                            "# tr181-syslog generated syslog-ng.conf file\n"
+                            "#############################################\n"
+                            "\n"
+                            "@version: %d.%d\n"
+                            "\n"
+                            "@include \"scl.conf\"\n" // SCL: syslog configuration library (include extra functionality)
+                            "\n",
+                            syslogng_config.version.major,
+                            syslogng_config.version.minor);
     when_false_trace(rv, exit, ERROR, "failed to write header to config file");
 
-    rv &= fprintf_success(fp,
-                          "options {\n"
-                          "\tchain_hostnames(no);\n"    // Enable or disable the chained hostname format.
-                          "\tkeep_hostname(yes);\n"     // Enable or disable hostname rewriting."
-                          "\tuse_fqdn(no);\n"           // Add Fully Qualified Domain Name instead of short hostname."
-                          "\n"
-                          "\tcreate_dirs(yes);\n"
-                          "\tflush_lines(0);\n"         // How many lines are flushed to a destination at a time."
-                          "\tlog_fifo_size(256);\n"     // The number of messages that the output queue can store."
-                          "\tlog_msg_size(1024);\n"     // Maximum length of a message in bytes."
-                          );
+    rv &= syslogng_populate(populator,
+                            "options {\n"
+                            "\tchain_hostnames(no);\n"  // Enable or disable the chained hostname format.
+                            "\tkeep_hostname(yes);\n"   // Enable or disable hostname rewriting."
+                            "\tuse_fqdn(no);\n"         // Add Fully Qualified Domain Name instead of short hostname."
+                            "\n"
+                            "\tcreate_dirs(yes);\n"
+                            "\tflush_lines(0);\n"       // How many lines are flushed to a destination at a time."
+                            "\tlog_fifo_size(256);\n"   // The number of messages that the output queue can store."
+                            "\tlog_msg_size(1024);\n"   // Maximum length of a message in bytes."
+                            );
 
     // The period between two STATS messages (sent by syslog-ng, containing statistics about dropped logs) in seconds."
     if(syslogng_config.version.major >= 4) {
-        rv &= fprintf_success(fp, "\tstats(freq(0));\n");
+        rv &= syslogng_populate(populator, "\tstats(freq(0));\n");
     } else {
-        rv &= fprintf_success(fp, "\tstats_freq(0);\n");
+        rv &= syslogng_populate(populator, "\tstats_freq(0);\n");
     }
 
     if(options != NULL) {
@@ -138,54 +151,75 @@ static bool syslogng_config_populate_header(amxc_var_t* config, FILE* fp) {
 
         // Overwrite default local timezone in logs
         if(!EMPTY_STRING(timezone)) {
-            rv &= fprintf_success(fp, "\ttime-zone(\"%s\");\n", timezone);
+            rv &= syslogng_populate(populator, "\ttime-zone(\"%s\");\n", timezone);
         }
         // Overwrite default local timezone in incoming logs
         if(!EMPTY_STRING(recv_timezone)) {
-            rv &= fprintf_success(fp, "\trecv-time-zone(\"%s\");\n", recv_timezone);
+            rv &= syslogng_populate(populator, "\trecv-time-zone(\"%s\");\n", recv_timezone);
         }
         // Overwrite default local timezone in outgoing logs
         if(!EMPTY_STRING(send_timezone)) {
-            rv &= fprintf_success(fp, "\tsend-time-zone(\"%s\");\n", send_timezone);
+            rv &= syslogng_populate(populator, "\tsend-time-zone(\"%s\");\n", send_timezone);
         }
     }
 
-    rv &= fprintf_success(fp,
-                          "};\n"
-                          "\n");
+    rv &= syslogng_populate(populator,
+                            "};\n"
+                            "\n");
     when_false_trace(rv, exit, ERROR, "failed to write options to config file");
 exit:
     return rv;
 }
 
-static bool syslogng_config_populate_footer(UNUSED amxc_var_t* config, FILE* fp) {
-    return fprintf_success(fp,
-                           "\n"
-                           "@include \"%s\"\n", syslogng_config.inc_dir);
+static bool syslogng_config_populate_footer(syslogng_config_populator_t* populator) {
+    return syslogng_populate(populator,
+                             "\n"
+                             "@include \"%s\"\n", syslogng_config.inc_dir);
+}
+
+static void syslogng_config_populator_init(syslogng_config_populator_t* populator, amxc_var_t* config) {
+    *populator = (syslogng_config_populator_t) {
+        .config = config,
+        .fp = NULL,
+    };
+    amxc_var_init(&populator->persist_names);
+    amxc_var_set_type(&populator->persist_names, AMXC_VAR_ID_HTABLE);
+}
+
+static bool syslogng_config_populator_open(syslogng_config_populator_t* populator, const char* file) {
+    populator->fp = fopen(file, "w");
+    when_null_trace(populator->fp, exit, ERROR, "Could not open config file '%s' for writing", file);
+exit:
+    return populator->fp != NULL;
+}
+
+static void syslogng_config_populator_clean(syslogng_config_populator_t* populator) {
+    if(populator->fp != NULL) {
+        fclose(populator->fp);
+    }
+    amxc_var_clean(&populator->persist_names);
 }
 
 bool syslogng_config_populate(amxc_var_t* config, const char* file) {
     bool result = false;
-    FILE* fp = NULL;
+    syslogng_config_populator_t populator;
+    syslogng_config_populator_init(&populator, config);
 
     syslogng_config.configured = false;
 
-    fp = fopen(file, "w");
-    when_null_trace(fp, exit, ERROR, "Could not open config file '%s' for writing", file);
+    when_false(syslogng_config_populator_open(&populator, file), exit);
 
     for(syslogng_config_instances_t* i = syslogng_config_instances; i->name != NULL; i++) {
         if(i->populate == NULL) {
             continue;
         }
 
-        when_false_trace(i->populate(config, fp), exit, ERROR, "failed to populate %s", i->name);
+        when_false_trace(i->populate(&populator), exit, ERROR, "failed to populate %s", i->name);
     }
 
     result = true;
 exit:
-    if(fp != NULL) {
-        fclose(fp);
-    }
+    syslogng_config_populator_clean(&populator);
     return result;
 }
 

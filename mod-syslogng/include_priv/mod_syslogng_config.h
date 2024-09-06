@@ -86,28 +86,39 @@ typedef struct {
 } syslogng_config_t;
 extern syslogng_config_t syslogng_config;
 
+typedef struct {
+    FILE* fp;
+    amxc_var_t* config;
+    amxc_var_t persist_names;
+} syslogng_config_populator_t;
+
 typedef bool (syslogng_parse_t)(amxc_var_t* config);
 typedef bool (syslogng_parse_instance_t)(amxd_object_t* instance, amxc_var_t* config);
-typedef bool (syslogng_populate_t)(amxc_var_t* config, FILE* fp);
+typedef bool (syslogng_populate_t)(syslogng_config_populator_t* populator);
 typedef struct syslogng_instances_s {
     const char* name;
     syslogng_populate_t* populate;
 } syslogng_config_instances_t;
 
-#define fprintf_success(...) (fprintf(__VA_ARGS__) > 0)
+#if defined(__clang__) || defined(__GNUC__)
+#define CHECK_PRINTF_ARGS(fmt, first) __attribute__((format(printf, fmt, first)))
+#else
+#define CHECK_PRINTF_ARGS(fmt, first)
+#endif
+bool syslogng_populate(syslogng_config_populator_t* populator, const char* fmt, ...) CHECK_PRINTF_ARGS(2, 3);
 
 bool syslogng_config_populate(amxc_var_t* config, const char* file);
 bool syslogng_config_commit(const char* src, const char* dst);
 
 bool syslogng_config_is_configured(void);
 
-bool syslogng_filters_populate(amxc_var_t* config, FILE* fp);
-bool syslogng_templates_populate(amxc_var_t* config, FILE* fp);
-bool syslogng_sources_populate(amxc_var_t* config, FILE* fp);
-bool syslogng_destinations_populate(amxc_var_t* config, FILE* fp);
-bool syslogng_actions_populate(amxc_var_t* config, FILE* fp);
+bool syslogng_filters_populate(syslogng_config_populator_t* populator);
+bool syslogng_templates_populate(syslogng_config_populator_t* populator);
+bool syslogng_sources_populate(syslogng_config_populator_t* populator);
+bool syslogng_destinations_populate(syslogng_config_populator_t* populator);
+bool syslogng_actions_populate(syslogng_config_populator_t* populator);
 
-bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, FILE* file);
+bool syslogng_network_populate(amxc_var_t* network, bool destination, const char* id, syslogng_config_populator_t* populator);
 
 #ifdef __cplusplus
 }
