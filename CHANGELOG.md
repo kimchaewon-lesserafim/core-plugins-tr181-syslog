@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.10 - 2024-09-11(16:09:38 +0000)
+
+### Other
+
+- - [Tr181-syslog] 2 actions should be able to log in the same log file
+
 ## Release v1.6.9 - 2024-09-10(07:11:21 +0000)
 
 ### Other

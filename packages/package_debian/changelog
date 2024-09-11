@@ -1,3 +1,9 @@
+tr181-syslog (1.6.10) unstable; urgency=medium
+
+  * - [Tr181-syslog] 2 actions should be able to log in the same log file
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 11 Sep 2024 16:09:39 +0000
+
 tr181-syslog (1.6.9) unstable; urgency=medium
 
   * [AppArmor] Create AppAmor profile for plugins
