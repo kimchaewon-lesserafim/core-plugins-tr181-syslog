@@ -72,6 +72,42 @@
         %protected %persistent string DefaultSendTimeZone = "";
 
         /**
+         * The default group for new directories
+         *
+         * If empty use the default group (e.g. root)
+         *
+         * @version V1.0
+         */
+        %protected %persistent string DirectoryGroup = "";
+
+        /**
+         * The default directory permissions
+         *
+         * If empty use the default permissions (0600)
+         *
+         * @version V1.0
+         */
+        %protected %persistent string DirectoryPermissions = "";
+
+        /**
+         * The default group for new files
+         *
+         * If empty use the default group (e.g. root)
+         *
+         * @version V1.0
+         */
+        %protected %persistent string FileGroup = "";
+
+        /**
+         * The default file permissions
+         *
+         * If empty use the default permissions (0600)
+         *
+         * @version V1.0
+         */
+        %protected %persistent string FilePermissions = "";
+
+        /**
          * Syslog default log directory
          *
          * @version V1.0
@@ -102,6 +138,12 @@ include "tr181-syslog_definition_action.odl";
     on event "dm:instance-removed" call syslog_update_config
         filter 'path matches "^Syslog\."';
     on event "dm:object-changed" call syslog_update_config
-        filter 'object == "Syslog." && contains("parameters.Enable")';
+        filter 'object == "Syslog." && (
+            contains("parameters.Enable") ||
+            contains("parameters.DirectoryGroup") ||
+            contains("parameters.DirectoryPermissions") ||
+            contains("parameters.FileGroup") ||
+            contains("parameters.FilePermissions")
+        )';
     on event "Changed" call syslog_changed;
 }

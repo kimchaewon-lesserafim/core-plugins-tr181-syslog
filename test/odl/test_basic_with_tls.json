@@ -38,8 +38,12 @@
     },
     "options": {
         "send-timezone": "",
+        "file-perm": "",
         "timezone": "",
-        "recv-timezone": ""
+        "recv-timezone": "",
+        "file-group": "",
+        "dir-group": "",
+        "dir-perm": ""
     },
     "destinations": {
         "action_3_file": {

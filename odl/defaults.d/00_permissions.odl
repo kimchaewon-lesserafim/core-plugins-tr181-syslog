@@ -1,0 +1,8 @@
+%populate {
+    object 'Syslog' {
+        parameter 'DirectoryGroup' = "syslog";
+        parameter 'DirectoryPermissions' = "0640";
+        parameter 'FileGroup' = "syslog";
+        parameter 'FilePermissions' = "0640";
+    }
+}

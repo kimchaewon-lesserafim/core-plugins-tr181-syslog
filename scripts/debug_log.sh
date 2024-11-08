@@ -30,7 +30,7 @@ find_log_files() {
 dump_dmesg()
 {
     show_title "show dmesg"
-    show_cmd dmesg
+    show_cmd $SUDO dmesg
 }
 
 print_syslog_file()

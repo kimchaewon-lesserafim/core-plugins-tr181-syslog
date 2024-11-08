@@ -149,6 +149,11 @@ static bool syslogng_config_populate_header(syslogng_config_populator_t* populat
         const char* recv_timezone = GET_CHAR(options, "recv-timezone");
         const char* send_timezone = GET_CHAR(options, "send-timezone");
 
+        const char* dir_group = GET_CHAR(options, "dir-group");
+        const char* dir_perm = GET_CHAR(options, "dir-perm");
+        const char* file_group = GET_CHAR(options, "file-group");
+        const char* file_perm = GET_CHAR(options, "file-perm");
+
         // Overwrite default local timezone in logs
         if(!EMPTY_STRING(timezone)) {
             rv &= syslogng_populate(populator, "\ttime-zone(\"%s\");\n", timezone);
@@ -160,6 +165,22 @@ static bool syslogng_config_populate_header(syslogng_config_populator_t* populat
         // Overwrite default local timezone in outgoing logs
         if(!EMPTY_STRING(send_timezone)) {
             rv &= syslogng_populate(populator, "\tsend-time-zone(\"%s\");\n", send_timezone);
+        }
+        // Overwrite default group for new directories
+        if(!EMPTY_STRING(dir_group)) {
+            rv &= syslogng_populate(populator, "\tdir_group(\"%s\");\n", dir_group);
+        }
+        // Overwrite default permissions for new directories
+        if(!EMPTY_STRING(dir_perm)) {
+            rv &= syslogng_populate(populator, "\tdir_perm(%s);\n", dir_perm);
+        }
+        // Overwrite default group for files
+        if(!EMPTY_STRING(file_group)) {
+            rv &= syslogng_populate(populator, "\tgroup(\"%s\");\n", file_group);
+        }
+        // Overwrite default permissions for files
+        if(!EMPTY_STRING(file_perm)) {
+            rv &= syslogng_populate(populator, "\tperm(%s);\n", file_perm);
         }
     }
 

@@ -70,8 +70,12 @@
     },
     "options": {
         "send-timezone": "",
+        "file-perm": "0640",
         "timezone": "",
-        "recv-timezone": ""
+        "recv-timezone": "",
+        "file-group": "syslog",
+        "dir-group": "syslog",
+        "dir-perm": "0640"
     },
     "destinations": {
         "action_3_file": {

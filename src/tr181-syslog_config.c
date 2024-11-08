@@ -106,6 +106,10 @@ static void syslog_config_parse_options(amxc_var_t* config) {
     const char* timezone = NULL;
     const char* recv_timezone = NULL;
     const char* send_timezone = NULL;
+    const char* dir_group = NULL;
+    const char* dir_perm = NULL;
+    const char* file_group = NULL;
+    const char* file_perm = NULL;
     amxc_var_t* options = NULL;
     amxd_object_t* syslog_object = amxd_dm_findf(syslog_get_dm(), "Syslog.");
 
@@ -120,12 +124,28 @@ static void syslog_config_parse_options(amxc_var_t* config) {
     send_timezone = GET_CHAR(amxd_object_get_param_value(syslog_object, "DefaultSendTimeZone"), NULL);
     when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.DefaultSendTimeZone");
 
+    dir_group = GET_CHAR(amxd_object_get_param_value(syslog_object, "DirectoryGroup"), NULL);
+    when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.DirectoryGroup");
+
+    dir_perm = GET_CHAR(amxd_object_get_param_value(syslog_object, "DirectoryPermissions"), NULL);
+    when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.DirectoryPermissions");
+
+    file_group = GET_CHAR(amxd_object_get_param_value(syslog_object, "FileGroup"), NULL);
+    when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.FileGroup");
+
+    file_perm = GET_CHAR(amxd_object_get_param_value(syslog_object, "FilePermissions"), NULL);
+    when_null_trace(send_timezone, exit, ERROR, "could not get Syslog.FilePermissions");
+
     options = amxc_var_add_new_key(config, "options");
     amxc_var_set_type(options, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(cstring_t, options, "timezone", timezone);
     amxc_var_add_key(cstring_t, options, "recv-timezone", recv_timezone);
     amxc_var_add_key(cstring_t, options, "send-timezone", send_timezone);
+    amxc_var_add_key(cstring_t, options, "dir-group", dir_group);
+    amxc_var_add_key(cstring_t, options, "dir-perm", dir_perm);
+    amxc_var_add_key(cstring_t, options, "file-group", file_group);
+    amxc_var_add_key(cstring_t, options, "file-perm", file_perm);
 exit:
     SAH_TRACEZ_OUT(ME);
     return;
