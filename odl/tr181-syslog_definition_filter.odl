@@ -89,7 +89,8 @@
                     "Critical",     /** Indicates a critical condition */
                     "Error",        /** Indicates a errors condition */
                     "Warning",      /** Indicates a warning condition */
-                    "Notice",       /** Indicates a informational message */
+                    "Notice",       /** Indicates a notice message */
+                    "Info",         /** Indicates a informational message */
                     "Debug",        /** Indicates a debug-level message */
                     "All",          /** All severities are selected */
                     "None"          /** No filtering will be applied */
