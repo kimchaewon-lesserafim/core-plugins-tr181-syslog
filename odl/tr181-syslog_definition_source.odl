@@ -22,7 +22,7 @@
              *
              * @version V1.0
              */
-            %unique %key %persistent string Alias;
+            %write-once %unique %key %persistent string Alias;
 
             /**
              * This option enables the collection of kernel log messages that are specific to the Device.
