@@ -48,7 +48,7 @@
     "destinations": {
         "action_3_file": {
             "type": "file",
-            "filepath": "file:///var/log/mutual_tls",
+            "filepath": "/var/log/mutual_tls",
             "template": ""
         },
         "action_2_network": {
@@ -64,7 +64,7 @@
         },
         "action_2_file": {
             "type": "file",
-            "filepath": "file:///var/log/verified_tls",
+            "filepath": "/var/log/verified_tls",
             "template": "test_template"
         },
         "action_1_network": {
@@ -80,7 +80,7 @@
         },
         "action_1_file": {
             "type": "file",
-            "filepath": "file:///var/log/unverified_tls",
+            "filepath": "/var/log/unverified_tls",
             "template": "test_template"
         },
         "action_3_network": {

@@ -117,7 +117,7 @@ void test_syslogng_supports_a_basic_config(UNUSED void** state) {
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_basic");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_basic");
 
     test_action = config_add_action(&test_config, "test_do", "test_file_in", "test_file_out", NULL);
     config_add_action_source(test_action, "test_network_in");
@@ -142,7 +142,7 @@ void test_syslogng_supports_system_and_kernel_sources(UNUSED void** state) {
     config_add_source_kernel(&test_config, "test_kernel", "Kern", "All"); //Can't use in amxdev so just checking if can be created as source
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_system");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_system");
 
     config_add_action(&test_config, "test_do", "test_system", "test_file_out", NULL);
 
@@ -168,7 +168,7 @@ void test_syslogng_by_passing_message_through_own_udp(UNUSED void** state) {
 
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_udp");
 
     config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
@@ -196,7 +196,7 @@ void test_syslogng_by_passing_structured_message_through_own_udp(UNUSED void** s
 
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_udp_structured");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_udp_structured");
 
     config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
@@ -224,7 +224,7 @@ void test_syslogng_by_passing_message_through_own_tls(UNUSED void** state) {
 
     config_add_source_local_tls(&test_config, "test_network_in", "User", "All", 8514, false, true);
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_tls");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_tls");
 
     config_add_action(&test_config, "test_action_1", "test_network_in", "test_file_out", NULL);
     assert_int_equal(test_trigger_config_update(true, &test_config), 0);
@@ -255,8 +255,8 @@ void test_syslogng_supports_2_actions_logging_to_the_same_file(UNUSED void** sta
     config_add_template(&test_config, "test_template_1", "\"TEST_OUT ${MESSAGE}\\n\"", false);
     config_add_template(&test_config, "test_template_2", "\"TEST_OUT ${MESSAGE}\\n\"", false);
 
-    config_add_destination_file(&test_config, "test_file_out_1", "test_template_1", "file://" TEST_FILE_OUT "_double_dest");
-    config_add_destination_file(&test_config, "test_file_out_2", "test_template_2", "file://" TEST_FILE_OUT "_double_dest");
+    config_add_destination_file(&test_config, "test_file_out_1", "test_template_1", TEST_FILE_OUT "_double_dest");
+    config_add_destination_file(&test_config, "test_file_out_2", "test_template_2", TEST_FILE_OUT "_double_dest");
 
     config_add_action(&test_config, "test_double_dest_1", "test_file_in_1", "test_file_out_1", NULL);
     config_add_action(&test_config, "test_double_dest_2", "test_file_in_2", "test_file_out_2", NULL);
@@ -287,7 +287,7 @@ void test_syslogng_can_filter_messages(UNUSED void** state) {
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_filter");
 
     config_add_filter(&test_config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
     test_action = config_add_action(&test_config, "test_do", "test_file_in", "test_file_out", "test_filter");
@@ -322,7 +322,7 @@ void test_syslogng_can_use_multiple_filters(UNUSED void** state) {
     config_add_source_local_udp(&test_config, "test_network_in", "User", "All", 8514, false);
 
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
-    config_add_destination_file(&test_config, "test_file_out", "test_template", "file://" TEST_FILE_OUT "_filter_multi");
+    config_add_destination_file(&test_config, "test_file_out", "test_template", TEST_FILE_OUT "_filter_multi");
 
     config_add_filter(&test_config, "test_filter", "User", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
     config_add_filter(&test_config, "test_filter2", "Kern", "All", "EqualOrHigher", "Log", "^myprogram: Hello");
@@ -361,17 +361,17 @@ void test_syslogng_can_block_messages_based_on_severity_action(UNUSED void** sta
     config_add_template(&test_config, "test_template", "\"TEST_OUT ${PROGRAM} ${MESSAGE} ${FACILITY}.${SEVERITY}\\n\"", false);
 
     // A Stop action
-    config_add_destination_file(&test_config, "test_file_out_stop", "test_template", "file://" TEST_FILE_OUT "_filter_severity_stop");
+    config_add_destination_file(&test_config, "test_file_out_stop", "test_template", TEST_FILE_OUT "_filter_severity_stop");
     config_add_filter(&test_config, "test_filter_stop", "All", "All", "EqualOrHigher", "Stop", "^myprogram: Hello world2");
     config_add_action(&test_config, "test_severity_stop", "test_file_in", "test_file_out_stop", "test_filter_stop");
 
     // A Block action
-    config_add_destination_file(&test_config, "test_file_out_block", "test_template", "file://" TEST_FILE_OUT "_filter_severity_block");
+    config_add_destination_file(&test_config, "test_file_out_block", "test_template", TEST_FILE_OUT "_filter_severity_block");
     config_add_filter(&test_config, "test_filter_block", "User", "Notice", "EqualOrHigher", "Block", "^myprogram: Hello");
     config_add_action(&test_config, "test_severity_block", "test_file_in", "test_file_out_block", "test_filter_block");
 
     // A Log action
-    config_add_destination_file(&test_config, "test_file_out_log", "test_template", "file://" TEST_FILE_OUT "_filter_severity_log");
+    config_add_destination_file(&test_config, "test_file_out_log", "test_template", TEST_FILE_OUT "_filter_severity_log");
     config_add_filter(&test_config, "test_filter_log", "User,Kern", "Notice", "EqualOrHigher", "Log", "^myprogram: Hello");
     config_add_action(&test_config, "test_severity_log", "test_file_in", "test_file_out_log", "test_filter_log");
 
