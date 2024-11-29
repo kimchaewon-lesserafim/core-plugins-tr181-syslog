@@ -110,12 +110,6 @@ exit:
 static bool syslogng_destination_populate_file(amxc_var_t* destination, syslogng_config_populator_t* populator) {
     bool rv = false;
     const char* filepath = GET_CHAR(destination, "filepath");
-    if(strncmp(filepath, "file://", strlen("file://")) == 0) {
-        filepath = filepath + strlen("file://");
-    }
-    if(strncmp(filepath, "file:", strlen("file:")) == 0) {
-        filepath = filepath + strlen("file:");
-    }
 
     when_false(syslogng_populate(populator, "\tfile(\"%s\"", filepath), exit);
     when_false(syslogng_config_populate_unique_persist_name(populator, INSTANCE_TYPE_DESTINATION,

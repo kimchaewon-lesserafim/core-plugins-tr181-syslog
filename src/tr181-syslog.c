@@ -79,11 +79,13 @@
 #include <netmodel/client.h>
 
 #include "tr181-syslog.h"
+#include "tr181-syslog_utils.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_dm.h"
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_controller.h"
 #include "tr181-syslog_hostname.h"
+#include "tr181-syslog_vendor_log_file.h"
 
 typedef struct {
     bool dm_valid;
@@ -94,7 +96,7 @@ typedef struct {
 typedef struct {
     amxm_module_t* mod;
     syslog_statuses_t status;
-    bool network_available;
+    bool netmodel_available;
     bool security_available;
 } syslog_t;
 static syslog_t syslog = {.mod = NULL, .status = {.updated = true, .controller = NULL}};
@@ -147,12 +149,14 @@ void syslog_start(void) {
     SAH_TRACEZ_IN(ME);
     syslog_controller_load();
     syslog_hostname_start();
+    syslog_vendor_log_file_start();
     syslog_update();
     SAH_TRACEZ_OUT(ME);
 }
 
 void syslog_stop(void) {
     SAH_TRACEZ_IN(ME);
+    syslog_vendor_log_file_stop();
     syslog_hostname_stop();
     syslog_controller_unload();
     SAH_TRACEZ_OUT(ME);
@@ -169,8 +173,8 @@ static int syslog_set_controller_status(UNUSED const char* const function_name,
     return 0;
 }
 
-bool syslog_network_is_available(void) {
-    return syslog.network_available;
+bool syslog_netmodel_is_available(void) {
+    return syslog.netmodel_available;
 }
 
 bool syslog_security_is_available(void) {
@@ -178,21 +182,21 @@ bool syslog_security_is_available(void) {
 }
 
 static void syslog_dependencies_update(void) {
-    when_false(syslog.network_available, exit);
+    when_false(syslog.netmodel_available, exit);
     when_false(syslog.security_available, exit);
     syslog_update();
 exit:
     return;
 }
 
-static void syslog_network_turned_available(UNUSED const char* const event_name,
-                                            UNUSED const amxc_var_t* const event_data,
-                                            UNUSED void* const priv) {
-    if(!syslog.network_available) {
-        SAH_TRACEZ_INFO(ME, "network available");
+static void syslog_netmodel_turned_available(UNUSED const char* const event_name,
+                                             UNUSED const amxc_var_t* const event_data,
+                                             UNUSED void* const priv) {
+    if(!syslog.netmodel_available) {
+        SAH_TRACEZ_INFO(ME, "NetModel. available");
         netmodel_initialize();
     }
-    syslog.network_available = true;
+    syslog.netmodel_available = true;
 
     syslog_dependencies_update();
 }
@@ -201,7 +205,7 @@ static void syslog_security_turned_available(UNUSED const char* const event_name
                                              UNUSED const amxc_var_t* const event_data,
                                              UNUSED void* const priv) {
     if(!syslog.security_available) {
-        SAH_TRACEZ_INFO(ME, "security available");
+        SAH_TRACEZ_INFO(ME, "Security. available");
     }
     syslog.security_available = true;
 
@@ -209,14 +213,14 @@ static void syslog_security_turned_available(UNUSED const char* const event_name
 }
 
 static void syslog_dependencies_start_watching_availability(void) {
-    amxp_slot_connect_filtered(NULL, "^wait:NetModel\\.", NULL, syslog_network_turned_available, NULL);
+    amxp_slot_connect_filtered(NULL, "^wait:NetModel\\.$", NULL, syslog_netmodel_turned_available, NULL);
     amxb_wait_for_object("NetModel.");
-    amxp_slot_connect_filtered(NULL, "^wait:Security\\.", NULL, syslog_security_turned_available, NULL);
+    amxp_slot_connect_filtered(NULL, "^wait:Security\\.$", NULL, syslog_security_turned_available, NULL);
     amxb_wait_for_object("Security.");
 }
 
 static void syslog_dependencies_stop_watching_availability(void) {
-    amxp_slot_disconnect_all(syslog_network_turned_available);
+    amxp_slot_disconnect_all(syslog_netmodel_turned_available);
     amxp_slot_disconnect_all(syslog_security_turned_available);
 }
 
@@ -246,10 +250,10 @@ int syslog_teardown(void) {
 
     syslog_config_clean();
 
-    if(syslog.network_available) {
+    if(syslog.netmodel_available) {
         netmodel_cleanup();
     }
-    syslog.network_available = false;
+    syslog.netmodel_available = false;
     syslog.security_available = false;
 exit:
     SAH_TRACEZ_OUT(ME);

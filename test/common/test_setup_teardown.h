@@ -65,11 +65,26 @@
 
 typedef struct {
     bool app_start;
-    bool load_netmodel;
-    bool load_security;
+    bool system_dm;
+    bool netmodel_dm;
+    bool security_dm;
+    bool deviceinfo_dm;
+    bool deviceinfo_dm_vlf;
+} test_setup_teardown_without_t;
+
+typedef struct {
+    const char* populate_odl;
+} test_setup_teardown_with_t;
+
+typedef struct {
+    test_setup_teardown_without_t without;
+    test_setup_teardown_with_t with;
 } test_setup_teardown_t;
 
 int test_setup(void** state);
 int test_teardown(void** state);
+
+#define syslog_unit_test(func, ...) cmocka_unit_test_prestate_setup_teardown(func, test_setup, test_teardown, \
+                                                                             (&(test_setup_teardown_t) {__VA_ARGS__}))
 
 #endif

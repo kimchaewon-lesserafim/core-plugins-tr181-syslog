@@ -78,6 +78,7 @@
 #include <debug/sahtrace_macros.h>
 
 #include "tr181-syslog.h"
+#include "tr181-syslog_utils.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_config_tls.h"
@@ -187,7 +188,7 @@ static bool syslog_config_action_parse_logfile(amxd_object_t* logfile, syslog_ob
     amxc_string_t dest_id;
     amxc_string_init(&dest_id, 0);
 
-    filepath = GET_CHAR(amxd_object_get_param_value(logfile, "FilePath"), NULL);
+    filepath = file_uri_to_file(GET_CHAR(amxd_object_get_param_value(logfile, "FilePath"), NULL));
     when_str_empty_trace(filepath, exit, WARNING,
                          ACTION_PRINTF_FMT " has no valid filepath",
                          ACTION_PRINTF_ARG(act));

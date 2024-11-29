@@ -23,7 +23,6 @@
                 object 'LogFile' {
                     parameter 'Enable' = true;
                     parameter 'FilePath' = "file:///tmp/test_tr181-syslog/test_action.test_file_out.log";
-                    parameter 'VendorLogFileRef' = "DeviceInfo.VendorLogFile.1.";
                 }
                 object 'LogRemote' {
                     parameter 'Enable' = true;

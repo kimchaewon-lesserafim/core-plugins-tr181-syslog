@@ -76,5 +76,7 @@ void test_syslog_basic_config_can_be_removed(void** state);
 void test_syslog_basic_filtered_config_can_be_made(void** state);
 void test_syslog_ip_config_can_be_loaded_later(void** state);
 void test_syslog_reloads_if_hostname_changed(void** state);
+void test_syslog_vendor_log_file_can_be_updated_at_boot(void** state);
+void test_syslog_vendor_log_file_can_be_updated_after_boot(void** state);
 
 #endif
