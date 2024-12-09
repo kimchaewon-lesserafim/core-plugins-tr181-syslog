@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.11 - 2024-12-09(09:57:05 +0000)
+
+### Other
+
+- (PCF-1498) - [tr181-syslog] Add Info option to Severity parameters
+
 ## Release v1.6.10 - 2024-09-11(16:09:38 +0000)
 
 ### Other
