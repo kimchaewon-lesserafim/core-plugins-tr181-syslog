@@ -1,6 +1,6 @@
 #include "mod_sahtrace.odl";
 #include "mod_apparmor.odl";
-#include "global_amxb_timeouts.odl";
+#include "global_variables.odl";
 
 // default value(s) for Device.IP.Interface reference
 %config {
@@ -13,7 +13,6 @@
     controller-mod = "mod-syslogng";
     mod-dir = "${prefix}${plugin-dir}/${name}/modules";
     log-dir = "/var/log";
-    prefix_ = "X_PRPL-COM_";
 
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
