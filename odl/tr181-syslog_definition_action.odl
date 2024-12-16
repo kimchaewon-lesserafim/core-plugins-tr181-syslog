@@ -211,7 +211,7 @@
                 *
                 * @version V1.0
                 */
-                %persistent string '${prefix_}CACertificate' {
+                %persistent string '${global_vendor_prefix_}CACertificate' {
                     default "";
                     on action validate call matches_regexp "^((Device\.)?Security\.Certificate\.[0-9]+\.?)?$";
                     on action write call set_object_ref_simple;
@@ -239,7 +239,7 @@
                 *
                 * @version V1.0
                 */
-                string '${prefix_}Status' {
+                string '${global_vendor_prefix_}Status' {
                     default "Disabled";
                     on action validate call check_enum [
                         "Disabled",

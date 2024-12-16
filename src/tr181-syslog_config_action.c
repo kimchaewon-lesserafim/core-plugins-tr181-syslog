@@ -111,7 +111,7 @@ static void syslog_config_action_set_logremote_status(amxd_object_t* act_inst, c
     when_null_trace(remote, exit, ERROR, "Failed to get actions LogRemote");
 
     status_name = syslog_get_prefixed_name("Status");
-    when_str_empty_trace(status_name, exit, ERROR, "Failed to get '${prefix_}Status'");
+    when_str_empty_trace(status_name, exit, ERROR, "Failed to get '${global_vendor_prefix_}Status'");
 
     when_failed_trace(amxd_trans_select_object(&trans, remote), exit, ERROR, "Failed to select transaction object");
 
