@@ -1,3 +1,9 @@
+tr181-syslog (1.6.12) unstable; urgency=medium
+
+  * [SSH] Make getDebug working with non-root ssh user.
+
+ -- SAH bot <sahbot@softathome.com>  Sun, 22 Dec 2024 09:15:28 +0000
+
 tr181-syslog (1.6.11) unstable; urgency=medium
 
   * (PCF-1498) - [tr181-syslog] Add Info option to Severity parameters
