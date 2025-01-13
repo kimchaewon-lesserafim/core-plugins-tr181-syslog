@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.13 - 2025-01-13(15:03:58 +0000)
+
+### Other
+
+- (PCF-1488) - [tr181-syslog] make the plugin 2.17 compliant
+- adapt synt to prpl-foundation
+
 ## Release v1.6.12 - 2024-12-22(09:15:28 +0000)
 
 ### Other
