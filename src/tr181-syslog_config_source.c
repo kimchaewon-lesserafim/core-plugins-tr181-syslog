@@ -81,6 +81,7 @@
 #include <netmodel/common_api.h>
 
 #include "tr181-syslog.h"
+#include "tr181-syslog_utils.h"
 #include "tr181-syslog_main.h"
 #include "tr181-syslog_config.h"
 #include "tr181-syslog_config_tls.h"
@@ -93,16 +94,6 @@ typedef struct {
 } syslog_config_source_network_interface_t;
 
 #define HAS_PREFIX(str, prefix) (strncmp(str, prefix, strlen(prefix)) == 0)
-
-static bool streq(const char* a, const char* b) {
-    if(a == b) {
-        return true;
-    }
-    if((a == NULL) || (b == NULL)) {
-        return false;
-    }
-    return strcmp(a, b) == 0;
-}
 
 static amxc_var_t* add_source_endpoint(const char* type, amxc_var_t* endpoints) {
     SAH_TRACEZ_IN(ME);
@@ -282,7 +273,7 @@ static bool syslog_config_source_parse_instance_endpoints(amxd_object_t* src_ins
     if(system) {
         add_source_endpoint("system", endpoints);
     }
-    if(syslog_network_is_available() && amxd_object_get_bool(network, "Enable", NULL)) {
+    if(syslog_netmodel_is_available() && amxd_object_get_bool(network, "Enable", NULL)) {
         add_source_network_endpoint(network, src_id, endpoints);
     }
 exit:

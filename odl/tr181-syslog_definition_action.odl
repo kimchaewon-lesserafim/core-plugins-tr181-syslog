@@ -22,7 +22,7 @@
              *
              * @version V1.0
              */
-            %unique %key %persistent string Alias {
+            %write-once %unique %key %persistent string Alias {
                 on action validate call check_maximum_length 64;
             }
 
@@ -126,13 +126,13 @@
                 * E.g. When "FilePath" = "file:///var/log/messages".
                 * The following entry is automatically added to ".DeviceInfo.VendorLogFile": "file:///var/log/messages".
                 *
-                * Not implemented yet.
-                *
                 * @version V1.0
                 */
-                %persistent string VendorLogFileRef {
+                %read-only string VendorLogFileRef {
                     on action validate call csv_values_matches_regexp "^((Device\.)?DeviceInfo\.VendorLogFile\.[^.]+\.?)?$";
-                    on action write call set_object_ref_simple;
+                    on action validate call check_is_object_ref { "'Device.DeviceInfo.'" = "DeviceInfo." };
+                    on action write call set_object_ref;
+                    on action destroy call destroy_object_ref;
                 }
 
                 /**

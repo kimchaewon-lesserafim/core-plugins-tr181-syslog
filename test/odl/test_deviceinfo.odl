@@ -1,13 +1,11 @@
 %define {
     /**
-     * Define dummy System.HostName (tr181-deviceinfo: deviceinfo-system)
+     * Define dummy DeviceInfo. (tr181-deviceinfo)
      */
-    %persistent object System {
-        %persistent string HostName;
-    }
-}
-%populate {
-    object System {
-        parameter 'HostName' = "prplOS";
+    %persistent object DeviceInfo {
+        %persistent object VendorLogFile[] {
+            %unique %key string Alias;
+            %read-only string Name;
+        }
     }
 }

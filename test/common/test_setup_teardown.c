@@ -94,11 +94,55 @@
 #include "tr181-syslog_controller.h"
 #include "tr181-syslog_hostname.h"
 
-static test_setup_teardown_t test_default_state = {
-    .app_start = true,
-    .load_netmodel = true,
-    .load_security = true,
-};
+static test_setup_teardown_t test_default_state = {0};
+
+static void load_external_datamodels(test_setup_teardown_t* test_state) {
+    test_mod_dummy_expect_config_update();
+
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
+    if(!test_state->without.system_dm) {
+        amxut_dm_load_odl("../odl/test_system.odl");
+    }
+    if(!test_state->without.netmodel_dm) {
+        amxut_dm_load_odl("../odl/test_netmodel.odl");
+    }
+    if(!test_state->without.security_dm) {
+        amxut_dm_load_odl("../odl/test_security.odl");
+    }
+    if(!test_state->without.deviceinfo_dm) {
+        amxut_dm_load_odl("../odl/test_deviceinfo.odl");
+        if(!test_state->without.deviceinfo_dm_vlf) {
+            amxut_dm_load_odl("../odl/test_deviceinfo_vendorlogfile.odl");
+        }
+    }
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
+}
+
+static void load_internal_datamodel(test_setup_teardown_t* test_state) {
+    bool expect_update = false;
+
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
+    amxut_dm_load_odl("../odl/tr181-syslog.odl");
+    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
+
+    if(test_state->with.populate_odl != NULL) {
+        amxut_dm_load_odl(test_state->with.populate_odl);
+        expect_update = true;
+    }
+
+    assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
+    test_mod_dummy_init();
+
+    if(!test_state->without.app_start) {
+        amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:start", NULL);
+        expect_update = true;
+    }
+
+    if(expect_update) {
+        test_mod_dummy_expect_config_update();
+    }
+    amxut_bus_handle_events();
+}
 
 int test_setup(void** state) {
     test_setup_teardown_t* test_state = NULL;
@@ -121,40 +165,8 @@ int test_setup(void** state) {
 
     amxp_sigmngr_add_signal(NULL, "wait:done");
 
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
-    amxut_dm_load_odl("../odl/tr181-syslog.odl");
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
-
-    assert_int_equal(_syslog_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()), 0);
-    test_mod_dummy_init();
-
-    if(test_state->app_start) {
-        test_mod_dummy_expect_config_update();
-        amxd_object_emit_signal(amxd_dm_get_object(amxut_bus_dm(), "Syslog"), "app:start", NULL);
-    }
-    amxut_bus_handle_events();
-
-    if(test_state->load_netmodel && test_state->load_security) {
-        test_mod_dummy_expect_config_update();
-    }
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), false);
-    if(test_state->load_netmodel) {
-        amxut_dm_load_odl("../odl/test_netmodel.odl");
-    }
-    if(test_state->load_security) {
-        amxut_dm_load_odl("../odl/test_security.odl");
-    }
-    amxp_sigmngr_enable(&(amxut_bus_dm()->sigmngr), true);
-    if(test_state->load_netmodel) {
-        test_trigger_wait("NetModel.");
-    }
-    if(test_state->load_security) {
-        test_trigger_wait("Security.");
-    }
-    if(test_state->load_netmodel || test_state->load_security) {
-        test_trigger_wait("done");
-    }
-    amxut_bus_handle_events();
+    load_external_datamodels(test_state);
+    load_internal_datamodel(test_state);
 
     assert_true(syslog_controller_is_running());
     return 0;

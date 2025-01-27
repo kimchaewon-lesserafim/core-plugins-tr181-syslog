@@ -95,6 +95,9 @@ static void system_available_cb(UNUSED const char* const signal,
     int rv = -1;
     amxb_bus_ctx_t* ctx = amxb_be_who_has(DEVICEINFO_SYSTEM ".");
     when_null_trace(ctx, exit, ERROR, "Failed to get bus ctx of " DEVICEINFO_SYSTEM ".");
+
+    SAH_TRACEZ_INFO(ME, DEVICEINFO_SYSTEM ". available");
+
     rv = amxb_subscribe(ctx,
                         DEVICEINFO_SYSTEM ".",
                         "(notification == 'dm:object-changed') && (contains('parameters." HOSTNAME_PARAM "'))",

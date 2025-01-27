@@ -121,10 +121,6 @@ void test_syslog_can_be_disabled_and_enabled(UNUSED void** state) {
 }
 
 void test_syslog_default_config_can_be_made(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_default.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.messages_remote.LogRemote", "Status", "Disabled");
     assert_true(syslog_controller_is_running());
@@ -133,10 +129,6 @@ void test_syslog_default_config_can_be_made(UNUSED void** state) {
 }
 
 void test_syslog_basic_config_can_be_made(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
@@ -145,10 +137,6 @@ void test_syslog_basic_config_can_be_made(UNUSED void** state) {
 }
 
 void test_syslog_can_handle_references_with_a_trailing_dot(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic_with_trailing_dot_refs.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogRemote", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
@@ -159,14 +147,9 @@ void test_syslog_can_handle_references_with_a_trailing_dot(UNUSED void** state) 
     amxut_dm_param_equals_cstring_t("Syslog.Source.test_source.Network", "Interface", "Device.Logical.Interface.1");
     amxut_dm_param_equals_csv_string_t("Syslog.Action.test_action", "SourceRef", "Device.Syslog.Source.1");
     amxut_dm_param_equals_cstring_t("Syslog.Action.test_action", "TemplateRef", "Device.Syslog.Template.1");
-    amxut_dm_param_equals_cstring_t("Syslog.Action.test_action.LogFile", "VendorLogFileRef", "DeviceInfo.VendorLogFile.1");
 }
 
 void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
-    amxut_bus_handle_events();
-
     test_mod_dummy_expect_config_update();
     amxut_dm_param_set(cstring_t, "Syslog.Source.1.Network.", "Interface", "Device.Logical.Interface.2");
     amxut_bus_handle_events();
@@ -187,10 +170,6 @@ void test_syslog_basic_network_config_can_be_changed(UNUSED void** state) {
 }
 
 void test_syslog_basic_config_with_tls_can_be_made(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic_with_tls.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.unverified_tls.LogRemote", "Status", "Enabled");
     amxut_dm_param_equals_cstring_t("Syslog.Action.verified_tls.LogRemote", "Status", "Enabled");
@@ -202,7 +181,6 @@ void test_syslog_basic_config_with_tls_can_be_made(UNUSED void** state) {
 
 void test_syslog_basic_config_can_handle_invalid_logremotes(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
     amxut_dm_param_set(cstring_t, "Syslog.Action.test_action.LogRemote", "Address", "");
     amxut_bus_handle_events();
 
@@ -215,7 +193,6 @@ void test_syslog_basic_config_can_handle_invalid_logremotes(UNUSED void** state)
 
 void test_syslog_basic_config_can_be_made_with_a_structured_remote(UNUSED void** state) {
     test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
     amxut_dm_param_set(bool, "Syslog.Action.test_action.", "StructuredData", true);
     amxut_dm_param_set(bool, "Syslog.Source.test_source.Network.", "StructuredData", true);
     amxut_bus_handle_events();
@@ -228,10 +205,6 @@ void test_syslog_basic_config_can_be_made_with_a_structured_remote(UNUSED void**
 }
 
 void test_syslog_basic_config_can_be_removed(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
 
@@ -249,10 +222,6 @@ void test_syslog_basic_config_can_be_removed(UNUSED void** state) {
 }
 
 void test_syslog_basic_filtered_config_can_be_made(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_filter.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
 
@@ -260,10 +229,6 @@ void test_syslog_basic_filtered_config_can_be_made(UNUSED void** state) {
 }
 
 void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
     test_mod_dummy_config_equals("../odl/test_basic_without_network.json", "basic_without_network");
@@ -279,10 +244,6 @@ void test_syslog_ip_config_can_be_loaded_later(UNUSED void** state) {
 }
 
 void test_syslog_reloads_if_hostname_changed(UNUSED void** state) {
-    test_mod_dummy_expect_config_update();
-    amxut_dm_load_odl("../odl/test_basic.odl");
-    amxut_bus_handle_events();
-
     amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
     assert_true(syslog_controller_is_running());
     test_mod_dummy_config_equals("../odl/test_basic.json", "basic");
@@ -290,4 +251,25 @@ void test_syslog_reloads_if_hostname_changed(UNUSED void** state) {
     test_mod_dummy_expect_config_update(); // Reload syslog controller to load new hostname
     amxut_dm_param_set(cstring_t, "System.", "HostName", "new-hostname");
     amxut_bus_handle_events();
+}
+
+void test_syslog_vendor_log_file_can_be_updated_at_boot(UNUSED void** state) {
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    amxut_dm_param_equals(cstring_t, "Syslog.Action.test_action.LogFile", "VendorLogFileRef", "Device.DeviceInfo.VendorLogFile.1");
+}
+
+void test_syslog_vendor_log_file_can_be_updated_after_boot(UNUSED void** state) {
+    amxut_dm_param_equals_cstring_t("Syslog.", "Status", "Enabled");
+    assert_true(syslog_controller_is_running());
+
+    // Start empty if no reference found
+    amxut_dm_param_equals(cstring_t, "Syslog.Action.test_action.LogFile", "VendorLogFileRef", "");
+
+    make_dm_available("../odl/test_deviceinfo.odl", "DeviceInfo.");
+    amxut_dm_load_odl("../odl/test_deviceinfo_vendorlogfile.odl");
+    amxut_bus_handle_events();
+
+    amxut_dm_param_equals(cstring_t, "Syslog.Action.test_action.LogFile", "VendorLogFileRef", "Device.DeviceInfo.VendorLogFile.1");
 }
