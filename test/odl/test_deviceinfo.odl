@@ -5,7 +5,7 @@
     %persistent object DeviceInfo {
         %persistent object VendorLogFile[] {
             %unique %key string Alias;
-            %read-only string Name;
+            %unique %read-only string Name;
         }
     }
 }

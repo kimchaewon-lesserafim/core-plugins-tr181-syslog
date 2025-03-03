@@ -64,6 +64,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <libgen.h>
 
 #include <amxc/amxc.h>
 
@@ -107,17 +108,19 @@ exit:
 
 static void syslog_vendor_log_file_update(amxd_object_t* object,
                                           UNUSED amxc_var_t* vendor_log_files) {
-    const char* file_path = GET_CHAR(amxd_object_get_param_value(object, "FilePath"), NULL);
+    char* file_path = amxd_object_get_cstring_t(object, "FilePath", NULL);
+    char* file_name = NULL;
 
     when_str_empty(file_path, exit);
+
+    file_name = basename(file_path);
 
     amxc_var_for_each(vlf, vendor_log_files) {
         const char* vlf_file = GET_CHAR(vlf, "Name");
         if(EMPTY_STRING(vlf_file)) {
             continue;
         }
-
-        if(!streq(vlf_file, file_path)) {
+        if(!streq(vlf_file, file_name)) {
             continue;
         }
 
@@ -126,6 +129,7 @@ static void syslog_vendor_log_file_update(amxd_object_t* object,
     }
     syslog_vendor_log_file_ref_set(object, "");
 exit:
+    free(file_path);
     return;
 }
 
