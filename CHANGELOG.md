@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.14 - 2025-03-05(13:21:19 +0000)
+
+### Other
+
+- - [tr181-deviceInfo] Remove File Path from Name Parameter for Security
+
 ## Release v1.6.13 - 2025-01-13(15:03:58 +0000)
 
 ### Other

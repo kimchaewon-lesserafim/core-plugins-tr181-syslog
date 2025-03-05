@@ -1,3 +1,9 @@
+tr181-syslog (1.6.14) unstable; urgency=medium
+
+  * - [tr181-deviceInfo] Remove File Path from Name Parameter for Security
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 05 Mar 2025 13:21:19 +0000
+
 tr181-syslog (1.6.13) unstable; urgency=medium
 
   * (PCF-1488) - [tr181-syslog] make the plugin 2.17 compliant
