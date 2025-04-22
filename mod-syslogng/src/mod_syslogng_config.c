@@ -76,7 +76,7 @@ static bool syslogng_config_populate_footer(syslogng_config_populator_t* populat
 syslogng_config_t syslogng_config = {
     .file = SYSLOG_CONFIG_BASE ".conf",
     .inc_dir = SYSLOG_CONFIG_BASE ".d",
-    .staging = SYSLOG_CONFIG_BASE ".tmp.conf",
+    .staging = SYSLOG_CONFIG_BASE ".conf.tmp",
     .run_dir = SYSLOG_RUN_DIR,
     .version = {
         .major = 4,
