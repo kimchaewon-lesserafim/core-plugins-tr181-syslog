@@ -113,7 +113,7 @@ const char* syslog_get_prefix(void) {
 
     when_not_null(app.prefix, exit);
 
-    config = amxo_parser_get_config(app.parser, "prefix_");
+    config = amxo_parser_get_config(app.parser, "global_vendor_prefix_");
     if(config != NULL) {
         app.prefix = GET_CHAR(config, NULL);
     } else {
