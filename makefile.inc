@@ -44,3 +44,6 @@ ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/tr181-syslog
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
+# default config options
+CONFIG_SAH_AMX_TR181_SYSLOG_START_ORDER ?= 12
+CONFIG_SAH_AMX_TR181_SYSLOG_STOP_ORDER ?= 89

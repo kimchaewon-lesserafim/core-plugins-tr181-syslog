@@ -92,8 +92,6 @@
 
 #include "tr181-syslog.h"
 
-#define origin_to_cmocka(origin) origin.file, origin.line
-#define fail_from_origin(origin) _fail(origin_to_cmocka(origin))
 #define fail_msg_from_origin(origin, msg, ...) do { print_error("ERROR: " msg "\n", ## __VA_ARGS__); fail_from_origin(origin); } while (0)
 
 typedef struct {
