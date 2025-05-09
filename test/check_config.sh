@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-if [[ -f /tmp/test_tr181-syslog/etc/syslog-ng.tmp.conf ]]; then
-    SYSLOG_CONFIG=/tmp/test_tr181-syslog/etc/syslog-ng.tmp.conf
+if [[ -f /tmp/test_tr181-syslog/etc/syslog-ng.conf.tmp ]]; then
+    SYSLOG_CONFIG=/tmp/test_tr181-syslog/etc/syslog-ng.conf.tmp
 else
     SYSLOG_CONFIG=/tmp/test_tr181-syslog/etc/syslog-ng.conf
 fi

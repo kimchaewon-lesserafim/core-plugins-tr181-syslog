@@ -129,7 +129,7 @@ static void test_setup_syslogng_config(void) {
     assert_true(snprintf(syslogng_config.inc_dir, sizeof(syslogng_config.inc_dir), "%s",
                          TEST_CONFIG_BASE_PATH ".d") > 0);
     assert_true(snprintf(syslogng_config.staging, sizeof(syslogng_config.staging), "%s",
-                         TEST_CONFIG_BASE_PATH ".tmp.conf") > 0);
+                         TEST_CONFIG_BASE_PATH ".conf.tmp") > 0);
     assert_true(snprintf(syslogng_config.run_dir, sizeof(syslogng_config.run_dir), "%s",
                          TEST_RUN_BASE_PATH) > 0);
 
