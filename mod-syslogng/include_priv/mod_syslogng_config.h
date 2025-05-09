@@ -120,6 +120,8 @@ bool syslogng_populate(syslogng_config_populator_t* populator, const char* fmt, 
 bool syslogng_config_populate(amxc_var_t* config, const char* file);
 bool syslogng_config_commit(const char* src, const char* dst);
 
+void syslogng_config_use_realpaths(void);
+
 bool syslogng_config_is_configured(void);
 
 bool syslogng_filters_populate(syslogng_config_populator_t* populator);

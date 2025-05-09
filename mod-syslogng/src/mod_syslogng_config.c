@@ -60,6 +60,7 @@
 **
 ****************************************************************************/
 
+#include <limits.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
@@ -69,6 +70,7 @@
 
 #define SYSLOG_CONFIG_BASE "/etc/syslog-ng"
 #define SYSLOG_RUN_DIR "/var/run/tr181-syslog"
+#define SYSLOG_TMP_EXT ".tmp"
 
 static bool syslogng_config_populate_header(syslogng_config_populator_t* populator);
 static bool syslogng_config_populate_footer(syslogng_config_populator_t* populator);
@@ -76,7 +78,7 @@ static bool syslogng_config_populate_footer(syslogng_config_populator_t* populat
 syslogng_config_t syslogng_config = {
     .file = SYSLOG_CONFIG_BASE ".conf",
     .inc_dir = SYSLOG_CONFIG_BASE ".d",
-    .staging = SYSLOG_CONFIG_BASE ".conf.tmp",
+    .staging = SYSLOG_CONFIG_BASE ".conf" SYSLOG_TMP_EXT,
     .run_dir = SYSLOG_RUN_DIR,
     .version = {
         .major = 4,
@@ -292,4 +294,30 @@ exit:
 
 bool syslogng_config_is_configured(void) {
     return syslogng_config.configured;
+}
+
+void syslogng_config_use_realpaths(void) {
+    size_t len = strlen(syslogng_config.file);
+    char config_real_path[PATH_MAX];
+
+    when_false(len > 0, exit);
+    when_false(strncmp(syslogng_config.file, syslogng_config.staging, len) == 0, exit);
+
+    /*
+     * Find real path of the config file.
+     * If config file is a symlink to a different path, update staging file accordingly.
+     */
+    when_null(realpath(syslogng_config.file, config_real_path), exit);
+    when_true(strcmp(syslogng_config.file, config_real_path) == 0, exit);
+
+    len = strlen(config_real_path);
+    when_false(len < sizeof(syslogng_config.file), exit);
+    when_false((len + sizeof(SYSLOG_TMP_EXT)) <= sizeof(syslogng_config.staging), exit);
+
+    strcpy(syslogng_config.file, config_real_path);
+    len = snprintf(syslogng_config.staging, sizeof(syslogng_config.staging), "%s%s", config_real_path, SYSLOG_TMP_EXT);
+    syslogng_config.staging[sizeof(syslogng_config.staging) - 1] = '\0';
+    when_false_trace(len > 0 && len < sizeof(syslogng_config.staging), exit, ERROR, "Failed to write staging filepath");
+exit:
+    return;
 }

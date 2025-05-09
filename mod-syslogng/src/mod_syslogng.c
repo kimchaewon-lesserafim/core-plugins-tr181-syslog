@@ -152,7 +152,6 @@ int syslogng_stop(void) {
  * @return AMXM_CONSTRUCTOR always return 0.
  */
 static AMXM_CONSTRUCTOR syslogng_construct(void) {
-    int len;
     syslogng.enable = false;
     syslogng.skip_validation = true; // Skip first validation (assumed validated to speedup start at boot)
     syslogng.mod = NULL;
@@ -160,29 +159,7 @@ static AMXM_CONSTRUCTOR syslogng_construct(void) {
     amxc_var_init(&syslogng.config);
     amxc_var_set_type(&syslogng.config, AMXC_VAR_ID_HTABLE);
 
-    len = strlen(syslogng_config.file);
-    if((len > 0) && (strncmp(syslogng_config.file, syslogng_config.staging, len) == 0)) {
-        char* config_real_path = NULL;
-
-        /*
-         * Find real path of the config file.
-         * If config file is a symlink to a different path, update staging file accordingly.
-         */
-        config_real_path = realpath(syslogng_config.file, NULL);
-        if((config_real_path != NULL) && (strcmp(config_real_path, syslogng_config.file) != 0)) {
-            int new_len = strlen(config_real_path);
-            int tmp_ext_len = strlen(syslogng_config.staging + len);
-
-            if(new_len + tmp_ext_len < (int) sizeof(syslogng_config.staging)) {
-                strcpy(syslogng_config.file, config_real_path);
-                memmove(syslogng_config.staging + new_len, syslogng_config.staging + len, tmp_ext_len + 1);
-                memcpy(syslogng_config.staging, config_real_path, new_len);
-            } else {
-                SAH_TRACEZ_ERROR(ME, "insufficient buffer space to update config file path to %s", config_real_path);
-            }
-        }
-        free(config_real_path);
-    }
+    syslogng_config_use_realpaths();
 
     amxm_module_register(&syslogng.mod, syslogng.so, MOD_SYSLOG);
     amxm_module_add_function(syslogng.mod, "update", mod_syslogng_update);
