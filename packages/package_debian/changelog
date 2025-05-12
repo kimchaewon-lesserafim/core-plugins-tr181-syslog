@@ -1,3 +1,9 @@
+tr181-syslog (1.7.1) unstable; urgency=medium
+
+  * [Plugin shutdown] Monitoring Plugins Should Stop Last
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 12 May 2025 10:11:39 +0000
+
 tr181-syslog (1.7.0) unstable; urgency=medium
 
   * Replace X_PRPL-COM by X_PRPLWARE-COM
