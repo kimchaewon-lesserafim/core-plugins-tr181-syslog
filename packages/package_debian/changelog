@@ -1,3 +1,9 @@
+tr181-syslog (1.8.0) unstable; urgency=medium
+
+  * - Disable overlayfs mounting on top of rootfs
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 15 May 2025 10:04:03 +0000
+
 tr181-syslog (1.7.1) unstable; urgency=medium
 
   * [Plugin shutdown] Monitoring Plugins Should Stop Last
