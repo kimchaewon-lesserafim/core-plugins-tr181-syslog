@@ -2,7 +2,7 @@
 
 %config {
     controller-mod = "mod-dummy";
-    log-dir = "/data/log";
+    log-dir = "/ext/log";
     mod-dir = "";
 }
 #include "tr181-syslog-overwrite.odl";

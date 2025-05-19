@@ -21,7 +21,7 @@ find_log_messages_in_dir() {
 }
 
 find_log_files() {
-    for log_dir in /var/log /data/log /ext
+    for log_dir in /var/log /ext
     do
         find_log_messages_in_dir "${log_dir}"
     done

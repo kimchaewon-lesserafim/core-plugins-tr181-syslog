@@ -80,27 +80,27 @@
     "destinations": {
         "action_3_file": {
             "type": "file",
-            "filepath": "/data/log/messages_dhcp",
+            "filepath": "/ext/log/messages_dhcp",
             "template": "default_template"
         },
         "action_2_file": {
             "type": "file",
-            "filepath": "/data/log/messages_firewall",
+            "filepath": "/ext/log/messages_firewall",
             "template": "default_template"
         },
         "action_5_file": {
             "type": "file",
-            "filepath": "/data/log/messages",
+            "filepath": "/ext/log/messages",
             "template": "default_template"
         },
         "action_1_file": {
             "type": "file",
-            "filepath": "/data/log/messages_wifi",
+            "filepath": "/ext/log/messages_wifi",
             "template": "default_template"
         },
         "action_4_file": {
             "type": "file",
-            "filepath": "/data/log/messages_lcm.log",
+            "filepath": "/ext/log/messages_lcm.log",
             "template": "default_template"
         }
     },
