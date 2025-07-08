@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.1 - 2025-07-08(09:14:45 +0000)
+
+### Other
+
+- - [Syslog] persistent logs should be written under /ext instead of /data
+
 ## Release v1.8.0 - 2025-05-15(10:04:02 +0000)
 
 ### Other

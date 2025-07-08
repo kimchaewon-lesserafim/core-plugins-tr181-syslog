@@ -1,3 +1,9 @@
+tr181-syslog (1.8.1) unstable; urgency=medium
+
+  * - [Syslog] persistent logs should be written under /ext instead of /data
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 08 Jul 2025 09:14:45 +0000
+
 tr181-syslog (1.8.0) unstable; urgency=medium
 
   * - Disable overlayfs mounting on top of rootfs
