@@ -19,7 +19,7 @@ cleanup_defaults() {
 }
 
 use_defaults() {
-    debug_log_defaults=$(mktemp -d debug_log_XXXXXX)
+    debug_log_defaults=$(mktemp -d /tmp/debug_log_XXXXXX)
     trap cleanup_defaults EXIT
 
     debug_log_patterns="${debug_log_defaults}/debug_log_patterns.txt"
