@@ -24,8 +24,8 @@ use_defaults() {
 
     debug_log_patterns="${debug_log_defaults}/debug_log_patterns.txt"
     cat << 'EOF' > ${debug_log_patterns}
-/tmp 1 syslog_early_boot
-/var/log 1 r messages*
+/tmp/ 1 syslog_early_boot
+/var/log/ 1 messages*
 /ext/ 1 messages*
 EOF
 }
