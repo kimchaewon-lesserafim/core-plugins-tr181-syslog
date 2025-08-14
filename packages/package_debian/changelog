@@ -1,3 +1,9 @@
+tr181-syslog (1.8.2) unstable; urgency=medium
+
+  * No syslog in getdebug
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 14 Aug 2025 08:51:06 +0000
+
 tr181-syslog (1.8.1) unstable; urgency=medium
 
   * - [Syslog] persistent logs should be written under /ext instead of /data
