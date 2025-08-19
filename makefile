@@ -41,8 +41,6 @@ install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-syslogng.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-syslogng.so
 	$(INSTALL) -D -p -m 0755 scripts/debug_log.sh $(DEST)/usr/lib/debuginfo/debug_log.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	sed -i "s/START=START_ORDER/START=12/" $(DEST)$(INITDIR)/$(COMPONENT)
-	sed -i "s/STOP=STOP_ORDER/STOP=88/" $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)
